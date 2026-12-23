@@ -22,6 +22,7 @@
     <string name="sos_add_contact">Nama amanamaa dabali</string>
     <string name="sos_sent_title">SOS gara %1$s ergameera</string>
     <string name="sos_not_sent_title">SOS kee %1$s ga’uu dhiisuu danda’a</string>
+    <string name="sos_pending_title">SOS gara %1$s ammallee hin ergamne</string>
     <string name="sos_sent_body">Bakka nageenya qabdu turi. Bilbila kee qabadhu.</string>
     <string name="sos_channel_sms">SMS</string>
     <string name="sos_channel_share">Appii ergaa</string>

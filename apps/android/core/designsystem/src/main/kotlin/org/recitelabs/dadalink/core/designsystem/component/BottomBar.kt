@@ -59,13 +59,13 @@ fun DadaBottomBar(
                     .fillMaxWidth()
                     .navigationBarsPadding()
                     .heightIn(min = 76.dp)
-                    .padding(horizontal = 4.dp, vertical = 8.dp),
+                    .padding(horizontal = 2.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 items.take(half).forEach { item ->
                     BottomItem(item, item.key == selectedKey, Modifier.weight(1f)) { onSelect(item) }
                 }
-                SosPill(label = sosLabel, onClick = onSos, width = 80.dp, height = 54.dp)
+                SosPill(label = sosLabel, onClick = onSos, width = 76.dp, height = 54.dp)
                 items.drop(half).forEach { item ->
                     BottomItem(item, item.key == selectedKey, Modifier.weight(1f)) { onSelect(item) }
                 }
@@ -97,7 +97,7 @@ private fun BottomItem(item: BottomBarItem, selected: Boolean, modifier: Modifie
         Text(
             text = item.label,
             style = DadaTheme.typography.caption,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             color = color,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

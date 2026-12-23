@@ -2,7 +2,6 @@ package org.recitelabs.dadalink.feature.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,7 +12,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,6 +30,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.Instant
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
+import org.recitelabs.dadalink.core.designsystem.component.CallButton
 import org.recitelabs.dadalink.core.designsystem.component.CircleIconButton
 import org.recitelabs.dadalink.core.designsystem.component.ContactAvatar
 import org.recitelabs.dadalink.core.designsystem.component.DadaAvatar
@@ -36,6 +42,7 @@ import org.recitelabs.dadalink.core.designsystem.component.DadaCard
 import org.recitelabs.dadalink.core.designsystem.component.DadaConversationRow
 import org.recitelabs.dadalink.core.designsystem.component.DadaShortcut
 import org.recitelabs.dadalink.core.designsystem.component.IconBadge
+import org.recitelabs.dadalink.core.designsystem.component.RowIcon
 import org.recitelabs.dadalink.core.designsystem.icon.DadaIcons
 import org.recitelabs.dadalink.core.designsystem.theme.DadaTheme
 import org.recitelabs.dadalink.core.model.HelpContact
@@ -43,13 +50,10 @@ import org.recitelabs.dadalink.core.model.HelpDirectory
 import org.recitelabs.dadalink.core.model.TrustedContact
 import org.recitelabs.dadalink.core.ui.HideButton
 import org.recitelabs.dadalink.core.ui.PhonePreviews
+import org.recitelabs.dadalink.core.ui.R as CoreUiR
 import org.recitelabs.dadalink.core.ui.composeSms
 import org.recitelabs.dadalink.core.ui.dial
 import org.recitelabs.dadalink.core.ui.shareText
-import java.time.Instant
-import java.time.ZoneId
-import java.time.temporal.ChronoUnit
-import org.recitelabs.dadalink.core.ui.R as CoreUiR
 
 /** Where Home can take the user; the app module maps these to routes. */
 enum class HomeTarget { HELP, LOG, ADD_WAGE, ADD_HOURS, HEALTH, RIGHTS, SETTINGS }
@@ -110,7 +114,7 @@ fun HomeScreen(
 @Composable
 private fun Header(nickname: String?) {
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 20.dp, end = 16.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -229,11 +233,6 @@ private fun PeopleAndNumbers(
         subtitle = stringResource(R.string.home_log_body),
         onClick = { onOpen(HomeTarget.LOG) },
         leading = { RowIcon(DadaIcons.LogBook) },
-        trailing = {
-            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                Icon(DadaIcons.LockOutline, contentDescription = null, tint = colors.muted, modifier = Modifier.size(20.dp))
-            }
-        },
     )
 }
 
@@ -247,11 +246,10 @@ private fun NumberRow(
     onCall: (String) -> Unit,
     urgent: Boolean = false,
 ) {
-    val colors = DadaTheme.colors
     val phone = contact.phone
     val subtitle = when {
         phone == null -> stringResource(CoreUiR.string.core_ui_number_pending)
-        urgent -> listOfNotNull(phone, contact.hours?.takeIf { it == ALWAYS_OPEN }).joinToString(" · ")
+        urgent && contact.verified -> listOfNotNull(phone, contact.hours?.takeIf { it == ALWAYS_OPEN }).joinToString(" · ")
         contact.verified -> phone
         else -> phone + " · " + stringResource(CoreUiR.string.core_ui_unverified)
     }
@@ -259,23 +257,14 @@ private fun NumberRow(
         title = title,
         subtitle = subtitle,
         onClick = onOpenHelp,
-        leading = { if (urgent) IconBadge(icon, containerColor = colors.sosTint, contentColor = colors.sosDeep, size = 50.dp) else RowIcon(icon) },
+        leading = { RowIcon(icon, urgent) },
         trailing = phone?.let {
             {
-                CircleIconButton(
-                    icon = DadaIcons.Call,
-                    contentDescription = stringResource(R.string.home_call, it),
-                    onClick = { onCall(it) },
-                    containerColor = colors.safeTint,
-                    contentColor = colors.safeDeep,
-                )
+                CallButton(stringResource(R.string.home_call, it), onClick = { onCall(it) })
             }
         },
     )
 }
-
-@Composable
-private fun RowIcon(icon: ImageVector) = IconBadge(icon, containerColor = DadaTheme.colors.line, contentColor = DadaTheme.colors.ink, size = 50.dp)
 
 private const val ALWAYS_OPEN = "24/7"
 

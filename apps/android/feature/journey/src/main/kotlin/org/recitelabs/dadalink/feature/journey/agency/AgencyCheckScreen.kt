@@ -1,29 +1,35 @@
 package org.recitelabs.dadalink.feature.journey.agency
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.recitelabs.dadalink.core.designsystem.component.DadaButton
+import org.recitelabs.dadalink.core.designsystem.component.DadaButtonStyle
 import org.recitelabs.dadalink.core.designsystem.component.DadaCard
-import org.recitelabs.dadalink.core.designsystem.component.DadaTextButton
 import org.recitelabs.dadalink.core.designsystem.component.DadaTextField
 import org.recitelabs.dadalink.core.designsystem.icon.DadaIcons
 import org.recitelabs.dadalink.core.designsystem.theme.DadaTheme
@@ -67,7 +73,6 @@ fun AgencyCheckScreen(
                 stringResource(R.string.journey_agency_check),
                 onClick = onCheck,
                 enabled = state.query.isNotBlank() && !state.isChecking,
-                leadingIcon = DadaIcons.Search,
                 modifier = Modifier.fillMaxWidth(),
             )
             when (val result = state.result) {
@@ -90,43 +95,54 @@ private fun FoundCard(agency: Agency) {
         return
     }
     val ok = agency.status == AgencyStatus.LICENSED
-    DadaCard(
-        modifier = Modifier.fillMaxWidth(),
+    ResultCard(
+        icon = if (ok) DadaIcons.CheckCircle else DadaIcons.Warning,
+        title = stringResource(if (ok) R.string.journey_agency_found else R.string.journey_agency_suspended),
+        body = agency.licenceNumber?.let { stringResource(R.string.journey_agency_found_body, agency.name, it) } ?: agency.name,
         containerColor = if (ok) colors.safeTint else colors.sosTint,
-        border = BorderStroke(1.dp, (if (ok) colors.safe else colors.sos).copy(alpha = 0.3f)),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(if (ok) DadaIcons.CheckCircle else DadaIcons.Warning, null, tint = if (ok) colors.safe else colors.sos)
-            Text(
-                if (ok) stringResource(R.string.journey_agency_found) else stringResource(R.string.journey_agency_suspended),
-                style = DadaTheme.typography.titleSmall,
-                color = if (ok) colors.safe else colors.sos,
-            )
-        }
-        val body = agency.licenceNumber?.let { stringResource(R.string.journey_agency_found_body, agency.name, it) } ?: agency.name
-        Text(body, style = DadaTheme.typography.bodySmall, color = colors.ink)
-    }
+        accent = if (ok) colors.safeDeep else colors.sosDeep,
+    )
 }
 
 @Composable
-private fun NoticeCard(text: String, title: String? = null) {
-    val colors = DadaTheme.colors
-    DadaCard(modifier = Modifier.fillMaxWidth(), containerColor = colors.accentTint, border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.4f))) {
-        title?.let { Text(it, style = DadaTheme.typography.titleSmall, color = colors.ink) }
-        Text(text, style = DadaTheme.typography.bodySmall, color = colors.ink)
-    }
-}
+private fun NoticeCard(text: String, title: String? = null) =
+    ResultCard(icon = DadaIcons.Info, title = title, body = text, containerColor = DadaTheme.colors.surface, accent = DadaTheme.colors.muted)
 
 @Composable
 private fun NotFoundCard(onAsk: () -> Unit) {
     val colors = DadaTheme.colors
-    DadaCard(modifier = Modifier.fillMaxWidth(), containerColor = colors.accentTint, border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.4f))) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(DadaIcons.Warning, null, tint = colors.ink)
-            Text(stringResource(R.string.journey_agency_not_found), style = DadaTheme.typography.titleSmall, color = colors.ink)
-        }
-        Text(stringResource(R.string.journey_agency_not_found_body), style = DadaTheme.typography.bodySmall, color = colors.ink)
-        DadaTextButton(stringResource(R.string.journey_ask_about), onClick = onAsk)
+    ResultCard(
+        icon = DadaIcons.Warning,
+        title = stringResource(R.string.journey_agency_not_found),
+        body = stringResource(R.string.journey_agency_not_found_body),
+        containerColor = colors.accentTint,
+        accent = colors.onAvatar,
+    ) {
+        DadaButton(stringResource(R.string.journey_ask_about), onClick = onAsk, style = DadaButtonStyle.Plain, modifier = Modifier.fillMaxWidth().padding(top = 16.dp))
+    }
+}
+
+/** The answer. Announced by screen readers as soon as it appears. */
+@Composable
+private fun ResultCard(
+    icon: ImageVector,
+    title: String?,
+    body: String,
+    containerColor: Color,
+    accent: Color,
+    action: @Composable () -> Unit = {},
+) {
+    val colors = DadaTheme.colors
+    DadaCard(
+        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        containerColor = containerColor,
+        shape = DadaTheme.shapes.cardLarge,
+        contentPadding = 20.dp,
+    ) {
+        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(32.dp))
+        title?.let { Text(it, style = DadaTheme.typography.title, color = colors.ink, modifier = Modifier.padding(top = 10.dp)) }
+        Text(body, style = DadaTheme.typography.body, color = colors.ink, modifier = Modifier.padding(top = if (title == null) 10.dp else 4.dp))
+        action()
     }
 }
 

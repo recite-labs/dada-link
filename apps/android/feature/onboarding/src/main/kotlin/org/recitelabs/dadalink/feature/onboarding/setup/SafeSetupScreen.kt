@@ -1,14 +1,18 @@
 package org.recitelabs.dadalink.feature.onboarding.setup
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -16,19 +20,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.recitelabs.dadalink.core.designsystem.component.DadaButton
-import org.recitelabs.dadalink.core.designsystem.component.DadaCard
-import org.recitelabs.dadalink.core.designsystem.component.DadaChoiceCard
+import org.recitelabs.dadalink.core.designsystem.component.DadaChoiceRow
 import org.recitelabs.dadalink.core.designsystem.component.DadaSwitchRow
 import org.recitelabs.dadalink.core.designsystem.component.DadaTextField
 import org.recitelabs.dadalink.core.designsystem.component.PinInputField
-import org.recitelabs.dadalink.core.designsystem.icon.DadaIcons
 import org.recitelabs.dadalink.core.designsystem.theme.DadaTheme
 import org.recitelabs.dadalink.core.domain.safety.PinPolicy
 import org.recitelabs.dadalink.core.domain.safety.TrustedContactValidator.Problem
@@ -62,7 +68,7 @@ fun SafeSetupScreen(
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = DadaTheme.spacing.screen),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(28.dp),
         ) {
             Text(stringResource(R.string.onboarding_setup_intro), style = DadaTheme.typography.body, color = DadaTheme.colors.muted)
             DadaTextField(
@@ -72,7 +78,7 @@ fun SafeSetupScreen(
                 placeholder = stringResource(R.string.onboarding_nickname_hint),
             )
 
-            Section(title = stringResource(R.string.onboarding_pin_title), body = stringResource(R.string.onboarding_pin_body)) {
+            Section(step = 1, title = stringResource(R.string.onboarding_pin_title), body = stringResource(R.string.onboarding_pin_body)) {
                 PinInputField(
                     value = state.pin,
                     onValueChange = { onAction(SafeSetupAction.PinChanged(it)) },
@@ -82,11 +88,11 @@ fun SafeSetupScreen(
                 state.pinError?.let { ErrorText(stringResource(it.messageRes())) }
             }
 
-            Section(title = stringResource(R.string.onboarding_disguise_title)) {
+            Section(step = 2, title = stringResource(R.string.onboarding_disguise_title)) {
                 DisguiseOptions(selected = state.disguise, onSelect = { onAction(SafeSetupAction.DisguiseChanged(it)) })
             }
 
-            Section(title = stringResource(R.string.onboarding_contact_title), body = stringResource(R.string.onboarding_contact_body)) {
+            Section(step = 3, title = stringResource(R.string.onboarding_contact_title), body = stringResource(R.string.onboarding_contact_body)) {
                 TrustedContactFields(
                     ContactForm(
                         name = state.contactName,
@@ -125,33 +131,19 @@ fun SafeSetupScreen(
 
 @Composable
 internal fun DisguiseOptions(selected: DisguiseMode, onSelect: (DisguiseMode) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        DadaChoiceCard(
-            title = stringResource(R.string.onboarding_disguise_calculator),
-            subtitle = stringResource(R.string.onboarding_disguise_calculator_body),
-            icon = DadaIcons.Lock,
-            selected = selected == DisguiseMode.CALCULATOR,
-            onClick = { onSelect(DisguiseMode.CALCULATOR) },
-        )
-        DadaChoiceCard(
-            title = stringResource(R.string.onboarding_disguise_notes),
-            subtitle = stringResource(R.string.onboarding_disguise_notes_body),
-            icon = DadaIcons.Log,
-            selected = selected == DisguiseMode.NOTES,
-            onClick = { onSelect(DisguiseMode.NOTES) },
-        )
-        DadaChoiceCard(
-            title = stringResource(R.string.onboarding_disguise_none),
-            subtitle = stringResource(R.string.onboarding_disguise_none_body),
-            icon = DadaIcons.Shield,
-            selected = selected == DisguiseMode.NONE,
-            onClick = { onSelect(DisguiseMode.NONE) },
-        )
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        listOf(
+            Triple(DisguiseMode.CALCULATOR, R.string.onboarding_disguise_calculator, R.string.onboarding_disguise_calculator_body),
+            Triple(DisguiseMode.NOTES, R.string.onboarding_disguise_notes, R.string.onboarding_disguise_notes_body),
+            Triple(DisguiseMode.NONE, R.string.onboarding_disguise_none, R.string.onboarding_disguise_none_body),
+        ).forEach { (mode, title, body) ->
+            DadaChoiceRow(title = stringResource(title), subtitle = stringResource(body), selected = selected == mode, onClick = { onSelect(mode) })
+        }
     }
 }
 
 /** Values + callbacks for the trusted-contact form, shared by setup and settings. */
-internal class ContactForm(
+class ContactForm(
     val name: String,
     val relation: String,
     val phone: String,
@@ -199,19 +191,30 @@ internal fun TrustedContactFields(form: ContactForm) {
     }
 }
 
+/** Title, one line of why, then the controls. [step] numbers it during setup only. */
 @Composable
-internal fun Section(title: String, body: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    DadaCard(modifier = Modifier.fillMaxWidth(), shape = DadaTheme.shapes.cardLarge) {
-        Text(title, style = DadaTheme.typography.titleSmall, color = DadaTheme.colors.ink)
-        if (body != null) Text(body, style = DadaTheme.typography.bodySmall, color = DadaTheme.colors.muted)
-        Spacer(Modifier.height(12.dp))
+internal fun Section(title: String, body: String? = null, step: Int? = null, content: @Composable ColumnScope.() -> Unit) {
+    val colors = DadaTheme.colors
+    val type = DadaTheme.typography
+    Column(Modifier.fillMaxWidth()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (step != null) {
+                Box(Modifier.size(28.dp).background(colors.tint, DadaTheme.shapes.pill), contentAlignment = Alignment.Center) {
+                    val fontSize = with(LocalDensity.current) { 15.dp.toSp() }
+                    Text(step.toString(), style = type.label, fontSize = fontSize, color = colors.primary)
+                }
+            }
+            Text(title, style = type.title, color = colors.ink, modifier = Modifier.semantics { heading() })
+        }
+        if (body != null) Text(body, style = type.bodySmall, color = colors.muted, modifier = Modifier.padding(top = 4.dp))
+        Spacer(Modifier.height(14.dp))
         content()
     }
 }
 
 @Composable
 private fun ErrorText(text: String) {
-    Text(text, style = DadaTheme.typography.caption, color = DadaTheme.colors.sos, modifier = Modifier.padding(top = 6.dp))
+    Text(text, style = DadaTheme.typography.caption, color = DadaTheme.colors.sosDeep, modifier = Modifier.padding(top = 6.dp))
 }
 
 private fun PinPolicy.Verdict.messageRes(): Int = when (this) {

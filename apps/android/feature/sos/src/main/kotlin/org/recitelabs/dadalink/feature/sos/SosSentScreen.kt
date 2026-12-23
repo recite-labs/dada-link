@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -12,19 +11,27 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.recitelabs.dadalink.core.designsystem.component.DadaButton
+import org.recitelabs.dadalink.core.designsystem.component.DadaButtonPair
 import org.recitelabs.dadalink.core.designsystem.component.DadaButtonStyle
-import org.recitelabs.dadalink.core.designsystem.component.DadaCard
-import org.recitelabs.dadalink.core.designsystem.component.DadaOutlinedButton
+import org.recitelabs.dadalink.core.designsystem.component.DadaIconRow
 import org.recitelabs.dadalink.core.designsystem.component.SectionHeader
 import org.recitelabs.dadalink.core.designsystem.icon.DadaIcons
 import org.recitelabs.dadalink.core.designsystem.theme.DadaTheme
@@ -40,54 +47,82 @@ internal fun SosSentDestination(args: SosSentRoute, onSendAgain: () -> Unit, onS
     SosSentScreen(args = args, onCall = { context.dial(it) }, onSendAgain = onSendAgain, onSafe = onSafe)
 }
 
-/** 05 SOS sent: honest per-channel status and next steps. */
+/**
+ * 05 SOS sent: honest per-channel status and next steps. It only says "sent" when a channel really
+ * sent it; a message app that was opened, or an alert waiting for internet, is "not sent yet".
+ */
 @Composable
 fun SosSentScreen(args: SosSentRoute, onCall: (String) -> Unit, onSendAgain: () -> Unit, onSafe: () -> Unit, modifier: Modifier = Modifier) {
     val colors = DadaTheme.colors
-    val delivered = args.sms.isPositive || args.relay.isPositive
+    val type = DadaTheme.typography
+    val channels = listOf(args.sms, args.relay)
+    val sent = ChannelStatus.SENT in channels
+    val title = when {
+        sent -> R.string.sos_sent_title
+        channels.any { it.isPositive } -> R.string.sos_pending_title
+        else -> R.string.sos_not_sent_title
+    }
+    val (circle, mark) = when {
+        sent -> colors.safeTint to colors.safeDeep
+        channels.any { it.isPositive } -> colors.accentTint to colors.onAvatar
+        else -> colors.sosTint to colors.sosDeep
+    }
     DadaScreen(title = stringResource(R.string.sos_title), onBack = null, modifier = modifier, secure = true) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = DadaTheme.spacing.screen),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Box(
-                Modifier.size(96.dp).background(if (delivered) colors.safeTint else colors.accentTint, CircleShape),
-                contentAlignment = Alignment.Center,
+        Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Icon(
-                    if (delivered) DadaIcons.CheckCircle else DadaIcons.Warning,
-                    contentDescription = null,
-                    tint = if (delivered) colors.safe else colors.accent,
-                    modifier = Modifier.size(56.dp),
+                Box(Modifier.size(84.dp).background(circle, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(
+                        if (sent) DadaIcons.Check else DadaIcons.Warning,
+                        contentDescription = null,
+                        tint = mark,
+                        modifier = Modifier.size(42.dp),
+                    )
+                }
+                Text(
+                    stringResource(title, args.contactName),
+                    style = type.headline,
+                    color = colors.ink,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+                )
+                Text(stringResource(R.string.sos_sent_body), style = type.body, color = colors.muted, textAlign = TextAlign.Center)
+            }
+            StatusRow(
+                stringResource(if (args.sms == ChannelStatus.OPENED) R.string.sos_channel_share else R.string.sos_channel_sms),
+                DadaIcons.Sms,
+                args.sms,
+            )
+            StatusRow(stringResource(R.string.sos_channel_relay), DadaIcons.Send, args.relay)
+            SectionHeader(stringResource(R.string.sos_next))
+            Column(Modifier.padding(horizontal = DadaTheme.spacing.screen, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                DadaButtonPair(
+                    first = {
+                        DadaButton(
+                            text = stringResource(R.string.sos_call_emergency, args.emergencyNumber),
+                            onClick = { onCall(args.emergencyNumber) },
+                            style = DadaButtonStyle.DangerSoft,
+                            leadingIcon = DadaIcons.Call,
+                            modifier = it,
+                        )
+                    },
+                    second = args.embassyNumber?.let { embassy ->
+                        {
+                            DadaButton(stringResource(R.string.sos_call_embassy), onClick = { onCall(embassy) }, style = DadaButtonStyle.Secondary, modifier = it)
+                        }
+                    },
+                )
+                DadaButton(
+                    stringResource(R.string.sos_send_again),
+                    onClick = onSendAgain,
+                    // Nothing left the phone yet: trying again is the main thing to do.
+                    style = if (sent) DadaButtonStyle.Secondary else DadaButtonStyle.Primary,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
-            Text(
-                stringResource(if (delivered) R.string.sos_sent_title else R.string.sos_not_sent_title, args.contactName),
-                style = DadaTheme.typography.headline,
-                color = colors.ink,
-                textAlign = TextAlign.Center,
-            )
-            Text(stringResource(R.string.sos_sent_body), style = DadaTheme.typography.body, color = colors.muted, textAlign = TextAlign.Center)
-            DadaCard(modifier = Modifier.fillMaxWidth()) {
-                StatusRow(stringResource(if (args.sms == ChannelStatus.OPENED) R.string.sos_channel_share else R.string.sos_channel_sms), args.sms)
-                StatusRow(stringResource(R.string.sos_channel_relay), args.relay)
-            }
-            SectionHeader(stringResource(R.string.sos_next))
-            DadaButton(
-                text = stringResource(R.string.sos_call_emergency, args.emergencyNumber),
-                onClick = { onCall(args.emergencyNumber) },
-                style = DadaButtonStyle.Danger,
-                leadingIcon = DadaIcons.Call,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            args.embassyNumber?.let { embassy ->
-                DadaOutlinedButton(text = stringResource(R.string.sos_call_embassy), onClick = { onCall(embassy) }, modifier = Modifier.fillMaxWidth())
-            }
-            DadaOutlinedButton(text = stringResource(R.string.sos_send_again), onClick = onSendAgain, modifier = Modifier.fillMaxWidth())
         }
         DadaButton(
             text = stringResource(R.string.sos_safe_now),
@@ -99,18 +134,21 @@ fun SosSentScreen(args: SosSentRoute, onCall: (String) -> Unit, onSendAgain: () 
 }
 
 @Composable
-private fun StatusRow(channel: String, status: ChannelStatus) {
+private fun StatusRow(channel: String, icon: ImageVector, status: ChannelStatus) {
     val colors = DadaTheme.colors
     val (label, color) = when (status) {
-        ChannelStatus.SENT -> R.string.sos_status_sent to colors.safe
-        ChannelStatus.QUEUED -> R.string.sos_status_queued to colors.primary
-        ChannelStatus.OPENED -> R.string.sos_status_opened to colors.primary
-        ChannelStatus.FAILED -> R.string.sos_status_failed to colors.muted
+        ChannelStatus.SENT -> R.string.sos_status_sent to colors.safeDeep
+        ChannelStatus.QUEUED -> R.string.sos_status_queued to colors.onAvatar
+        ChannelStatus.OPENED -> R.string.sos_status_opened to colors.onAvatar
+        ChannelStatus.FAILED -> R.string.sos_status_failed to colors.sosDeep
     }
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(channel, style = DadaTheme.typography.bodySmall, color = colors.ink, modifier = Modifier.weight(1f))
-        Text(stringResource(label), style = DadaTheme.typography.label, color = color)
-    }
+    DadaIconRow(
+        title = channel,
+        subtitle = null,
+        icon = icon,
+        onClick = null,
+        below = { Text(stringResource(label), style = DadaTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = color) },
+    )
 }
 
 @PhonePreviews

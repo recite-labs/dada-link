@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -30,11 +32,11 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.launch
 import org.recitelabs.dadalink.core.domain.usecase.UnlockWithPinUseCase
 import org.recitelabs.dadalink.core.ui.PhonePreviews
 import org.recitelabs.dadalink.feature.disguise.R
-import javax.inject.Inject
 
 /** Notes disguise: searching for the PIN unlocks; anything else just shows "No results". */
 @HiltViewModel
@@ -61,7 +63,8 @@ fun NotesScreen(onSearch: (String) -> Unit, modifier: Modifier = Modifier) {
             value = query,
             onValueChange = { query = it; searched = false },
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text(stringResource(R.string.disguise_notes_search)) },
+            placeholder = { Text(stringResource(R.string.disguise_notes_search), fontFamily = FontFamily.Serif) },
+            textStyle = TextStyle(fontSize = 16.sp, fontFamily = FontFamily.Serif),
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { onSearch(query); searched = true; query = "" }),

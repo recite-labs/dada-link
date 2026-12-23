@@ -16,8 +16,8 @@
     <string name="log_kind_wage">Wage</string>
     <string name="log_kind_hours">Hours</string>
     <string name="log_kind_incident">Something happened</string>
-    <string name="log_wage_line">Expected %1$s · received %2$s</string>
     <string name="log_wage_owed">%1$s owed</string>
+    <string name="log_wage_paid">%1$s received</string>
     <string name="log_hours_line">%1$s hours worked</string>
     <string name="log_no_rest">No rest day</string>
     <plurals name="log_photos">

@@ -1,31 +1,44 @@
 package org.recitelabs.dadalink.core.designsystem.component
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
-import androidx.compose.material3.Surface
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import org.recitelabs.dadalink.core.designsystem.icon.DadaIcons
 import org.recitelabs.dadalink.core.designsystem.theme.DadaTheme
 
 @Composable
@@ -42,30 +55,55 @@ fun DadaTextField(
     isError: Boolean = false,
     supportingText: String? = null,
 ) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth(),
-        label = { Text(label) },
-        placeholder = placeholder?.let { { Text(it, color = DadaTheme.colors.muted) } },
-        singleLine = singleLine,
-        minLines = minLines,
-        keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions,
-        isError = isError,
-        supportingText = supportingText?.let { { Text(it) } },
-        textStyle = DadaTheme.typography.body,
-        shape = DadaTheme.shapes.card,
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = DadaTheme.colors.primary,
-            unfocusedBorderColor = DadaTheme.colors.line,
-            focusedContainerColor = DadaTheme.colors.ground,
-            unfocusedContainerColor = DadaTheme.colors.surface,
-            focusedLabelColor = DadaTheme.colors.primary,
-            unfocusedLabelColor = DadaTheme.colors.muted,
-            cursorColor = DadaTheme.colors.primary,
-        ),
-    )
+    val colors = DadaTheme.colors
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val outline = when {
+        isError -> colors.sos
+        focused -> colors.primary
+        else -> Color.Transparent
+    }
+    Column(modifier.fillMaxWidth()) {
+        TextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.fillMaxWidth().border(2.dp, outline, DadaTheme.shapes.card),
+            label = { Text(label) },
+            placeholder = placeholder?.let { { Text(it, color = colors.muted) } },
+            singleLine = singleLine,
+            minLines = minLines,
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
+            isError = isError,
+            interactionSource = interaction,
+            textStyle = DadaTheme.typography.body.copy(fontWeight = FontWeight.Medium),
+            shape = DadaTheme.shapes.card,
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = colors.surface,
+                unfocusedContainerColor = colors.surface,
+                errorContainerColor = colors.surface,
+                focusedTextColor = colors.ink,
+                unfocusedTextColor = colors.ink,
+                errorTextColor = colors.ink,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+                errorIndicatorColor = Color.Transparent,
+                focusedLabelColor = colors.primary,
+                unfocusedLabelColor = colors.muted,
+                errorLabelColor = colors.sosDeep,
+                cursorColor = colors.primary,
+                errorCursorColor = colors.sos,
+            ),
+        )
+        if (supportingText != null) {
+            Text(
+                supportingText,
+                style = DadaTheme.typography.caption,
+                color = if (isError) colors.sosDeep else colors.muted,
+                modifier = Modifier.padding(start = 16.dp, top = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+    }
 }
 
 /** Settings-style row with a trailing switch; the whole row is the toggle target. */
@@ -86,71 +124,55 @@ fun DadaSwitchRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = DadaTheme.typography.titleSmall, color = DadaTheme.colors.ink)
-            if (subtitle != null) Text(subtitle, style = DadaTheme.typography.caption, color = DadaTheme.colors.muted)
+            Text(title, style = DadaTheme.typography.rowTitle, color = DadaTheme.colors.ink)
+            if (subtitle != null) Text(subtitle, style = DadaTheme.typography.bodySmall, color = DadaTheme.colors.muted)
         }
         Switch(
             checked = checked,
             onCheckedChange = null,
             colors = SwitchDefaults.colors(
                 checkedTrackColor = DadaTheme.colors.primary,
-                uncheckedTrackColor = DadaTheme.colors.line,
-                uncheckedBorderColor = DadaTheme.colors.line,
+                uncheckedTrackColor = DadaTheme.colors.muted,
+                uncheckedBorderColor = DadaTheme.colors.muted,
                 uncheckedThumbColor = DadaTheme.colors.ground,
             ),
         )
     }
 }
 
-/** Radio card for single choice among a few options (language, disguise). */
+/** One of a few options (language, disguise): a quiet row, tinted with a tick when chosen. */
 @Composable
-fun DadaChoiceCard(
+fun DadaChoiceRow(
     title: String,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    icon: ImageVector? = null,
     enabled: Boolean = true,
     trailingLabel: String? = null,
     titleFontFamily: FontFamily? = null,
 ) {
     val colors = DadaTheme.colors
-    Surface(
+    val type = DadaTheme.typography
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 64.dp)
-            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick),
-        shape = DadaTheme.shapes.card,
-        color = if (selected) colors.tint else colors.ground,
-        border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) colors.primary else colors.line),
+            .clip(DadaTheme.shapes.card)
+            .background(if (selected) colors.tint else Color.Transparent)
+            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (icon != null) IconBadge(icon, size = 36.dp)
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    title,
-                    style = DadaTheme.typography.titleSmall,
-                    fontFamily = titleFontFamily ?: DadaTheme.typography.titleSmall.fontFamily,
-                    color = if (enabled) colors.ink else colors.muted,
-                )
-                if (subtitle != null) Text(subtitle, style = DadaTheme.typography.caption, color = colors.muted)
-            }
-            if (trailingLabel != null) {
-                DadaBadge(trailingLabel, containerColor = colors.surface, contentColor = colors.muted)
-            } else {
-                RadioButton(
-                    selected = selected,
-                    onClick = null,
-                    enabled = enabled,
-                    colors = RadioButtonDefaults.colors(selectedColor = colors.primary, unselectedColor = colors.line),
-                )
-            }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = type.rowTitle, fontFamily = titleFontFamily ?: type.rowTitle.fontFamily, color = if (enabled) colors.ink else colors.muted)
+            if (subtitle != null) Text(subtitle, style = type.bodySmall, color = colors.muted)
+        }
+        when {
+            trailingLabel != null -> Text(trailingLabel, style = type.bodySmall, color = colors.muted)
+            selected -> Icon(DadaIcons.CheckCircle, contentDescription = null, tint = colors.primary, modifier = Modifier.size(26.dp))
+            else -> Box(Modifier.padding(2.dp).size(22.dp).border(1.5.dp, colors.muted.copy(alpha = 0.7f), DadaTheme.shapes.pill))
         }
     }
 }
-

@@ -22,6 +22,7 @@
     <string name="sos_add_contact">የታመነ ሰው ጨምሪ</string>
     <string name="sos_sent_title">SOS ወደ %1$s ተልኳል</string>
     <string name="sos_not_sent_title">SOSሽ %1$s ላይደርስ ይችላል</string>
+    <string name="sos_pending_title">ለ%1$s የላክሽው SOS ገና አልተላከም</string>
     <string name="sos_sent_body">በጣም ደህንነት በሚሰማሽ ቦታ ቆዪ። ስልክሽን ያዢ።</string>
     <string name="sos_channel_sms">ኤስኤምኤስ</string>
     <string name="sos_channel_share">የመልእክት መተግበሪያ</string>

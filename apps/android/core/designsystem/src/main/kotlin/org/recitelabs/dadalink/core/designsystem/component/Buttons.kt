@@ -1,20 +1,21 @@
 package org.recitelabs.dadalink.core.designsystem.component
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,11 +29,11 @@ import androidx.compose.ui.unit.dp
 import org.recitelabs.dadalink.core.designsystem.theme.DadaTheme
 
 private val ButtonHeight = 56.dp
-private val ButtonPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp)
+private val ButtonPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp)
 
-enum class DadaButtonStyle { Primary, Secondary, Danger, DangerSoft, Safe, Dark }
+enum class DadaButtonStyle { Primary, Secondary, Danger, DangerSoft, Plain, Safe, Dark }
 
-/** Pill-shaped, 56dp-tall primary action. */
+/** Pill-shaped, 56dp tall. Plain is white, for use on tinted cards. */
 @Composable
 fun DadaButton(
     text: String,
@@ -48,6 +49,7 @@ fun DadaButton(
         DadaButtonStyle.Secondary -> colors.tint to colors.primary
         DadaButtonStyle.Danger -> colors.sos to colors.onSos
         DadaButtonStyle.DangerSoft -> colors.sosTint to colors.sosDeep
+        DadaButtonStyle.Plain -> colors.ground to colors.ink
         DadaButtonStyle.Safe -> colors.safe to colors.onPrimary
         DadaButtonStyle.Dark -> colors.ink to colors.ground
     }
@@ -63,28 +65,6 @@ fun DadaButton(
             disabledContainerColor = colors.line,
             disabledContentColor = colors.muted,
         ),
-    ) {
-        ButtonContent(text, leadingIcon)
-    }
-}
-
-@Composable
-fun DadaOutlinedButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    leadingIcon: ImageVector? = null,
-    contentColor: Color = DadaTheme.colors.ink,
-) {
-    OutlinedButton(
-        onClick = onClick,
-        modifier = modifier.defaultMinSize(minHeight = ButtonHeight),
-        enabled = enabled,
-        shape = DadaTheme.shapes.pill,
-        contentPadding = ButtonPadding,
-        border = BorderStroke(1.dp, DadaTheme.colors.line),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = contentColor),
     ) {
         ButtonContent(text, leadingIcon)
     }
@@ -114,9 +94,9 @@ fun DadaTextButton(
 fun DadaButtonPair(modifier: Modifier = Modifier, first: @Composable (Modifier) -> Unit, second: @Composable ((Modifier) -> Unit)? = null) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         if (second != null && maxWidth / LocalDensity.current.fontScale >= 270.dp) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                first(Modifier.weight(1f))
-                second(Modifier.weight(1f))
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                first(Modifier.weight(1f).fillMaxHeight())
+                second(Modifier.weight(1f).fillMaxHeight())
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

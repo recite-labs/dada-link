@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,9 +29,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.recitelabs.dadalink.core.designsystem.R
+import org.recitelabs.dadalink.core.designsystem.component.IconBadge
+import org.recitelabs.dadalink.core.designsystem.icon.DadaIcons
 import org.recitelabs.dadalink.core.designsystem.theme.DadaTheme
 
 /** A person, shown as their initial. Decorative: the name is always written next to it. */
@@ -54,31 +59,98 @@ fun DadaAvatar(modifier: Modifier = Modifier, size: Dp = 50.dp) {
     }
 }
 
-/** Messenger-style row: round leading picture, name, one quiet line, and an optional trailing action. */
+/** Messenger-style row: round leading picture, name, one quiet line, and an optional trailing action. [below] adds to the text column. */
 @Composable
 fun DadaConversationRow(
     title: String,
-    subtitle: String,
-    onClick: () -> Unit,
+    subtitle: String?,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     leading: @Composable () -> Unit,
+    onClickLabel: String? = null,
+    below: @Composable () -> Unit = {},
     trailing: @Composable (() -> Unit)? = null,
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = onClickLabel, onClick = onClick) else Modifier)
             .heightIn(min = 74.dp)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         leading()
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = DadaTheme.typography.rowTitle, color = DadaTheme.colors.ink)
-            Text(subtitle, style = DadaTheme.typography.bodySmall, color = DadaTheme.colors.muted)
+            if (subtitle != null) Text(subtitle, style = DadaTheme.typography.bodySmall, color = DadaTheme.colors.muted)
+            below()
         }
         trailing?.invoke()
+    }
+}
+
+/** The usual row: a grey icon circle, or a red one when it is [urgent]. */
+@Composable
+fun DadaIconRow(
+    title: String,
+    subtitle: String?,
+    icon: ImageVector,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    urgent: Boolean = false,
+    onClickLabel: String? = null,
+    below: @Composable () -> Unit = {},
+    trailing: @Composable (() -> Unit)? = null,
+) = DadaConversationRow(
+    title = title,
+    subtitle = subtitle,
+    onClick = onClick,
+    modifier = modifier,
+    leading = { RowIcon(icon, urgent) },
+    onClickLabel = onClickLabel,
+    below = below,
+    trailing = trailing,
+)
+
+/** The 50dp circle in front of a row. */
+@Composable
+fun RowIcon(icon: ImageVector, urgent: Boolean = false) = IconBadge(
+    icon = icon,
+    containerColor = if (urgent) DadaTheme.colors.sosTint else DadaTheme.colors.line,
+    contentColor = if (urgent) DadaTheme.colors.sosDeep else DadaTheme.colors.ink,
+    size = 50.dp,
+)
+
+/** Green call circle, the same on every number in the app. */
+@Composable
+fun CallButton(contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier) = CircleIconButton(
+    icon = DadaIcons.Call,
+    contentDescription = contentDescription,
+    onClick = onClick,
+    modifier = modifier,
+    containerColor = DadaTheme.colors.safeTint,
+    contentColor = DadaTheme.colors.safeDeep,
+)
+
+/** Something to read: title, up to two lines of summary, an optional [note] under it, and a chevron. */
+@Composable
+fun DadaArticleRow(title: String, summary: String, onClick: () -> Unit, modifier: Modifier = Modifier, note: String? = null) {
+    val colors = DadaTheme.colors
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = DadaTheme.typography.rowTitle, color = colors.ink)
+            Text(summary, style = DadaTheme.typography.bodySmall, color = colors.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (note != null) Text(note, style = DadaTheme.typography.caption, color = colors.onAvatar)
+        }
+        Icon(DadaIcons.Chevron, contentDescription = null, tint = colors.muted, modifier = Modifier.size(24.dp))
     }
 }
 
@@ -103,7 +175,7 @@ fun CircleIconButton(
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.size(size).background(containerColor, DadaTheme.shapes.pill), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(22.dp))
+            Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(if (size > 48.dp) size * 0.45f else 22.dp))
         }
     }
 }

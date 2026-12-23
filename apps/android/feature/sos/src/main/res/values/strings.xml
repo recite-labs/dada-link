@@ -22,6 +22,7 @@
     <string name="sos_add_contact">Add trusted contact</string>
     <string name="sos_sent_title">SOS sent to %1$s</string>
     <string name="sos_not_sent_title">Your SOS may not have reached %1$s</string>
+    <string name="sos_pending_title">Your SOS to %1$s is not sent yet</string>
     <string name="sos_sent_body">Stay where you are safest. Keep your phone with you.</string>
     <string name="sos_channel_sms">SMS</string>
     <string name="sos_channel_share">Message app</string>

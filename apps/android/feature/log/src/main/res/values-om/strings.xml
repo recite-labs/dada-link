@@ -16,8 +16,8 @@
     <string name="log_kind_wage">Mindaa</string>
     <string name="log_kind_hours">Sa’aatii</string>
     <string name="log_kind_incident">Waan ta’e</string>
-    <string name="log_wage_line">Eegamu %1$s · fudhatame %2$s</string>
     <string name="log_wage_owed">%1$s hafe</string>
+    <string name="log_wage_paid">%1$s fudhatte</string>
     <string name="log_hours_line">Sa’aatii %1$s hojjedhe</string>
     <string name="log_no_rest">Guyyaa boqonnaa hin qabu</string>
     <plurals name="log_photos">

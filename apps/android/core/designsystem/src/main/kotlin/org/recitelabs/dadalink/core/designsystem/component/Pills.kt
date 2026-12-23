@@ -1,12 +1,14 @@
 package org.recitelabs.dadalink.core.designsystem.component
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -19,10 +21,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import org.recitelabs.dadalink.core.designsystem.icon.DadaIcons
 import org.recitelabs.dadalink.core.designsystem.theme.DadaTheme
-import org.recitelabs.dadalink.core.designsystem.theme.MinTouchTarget
 
-/** Compact pill action (language switcher, black "Hide" quick-exit). Keeps a 48dp touch target. */
+/** Compact 38dp pill. Material keeps its touch target at 48dp. */
 @Composable
 fun DadaPill(
     text: String,
@@ -36,7 +38,7 @@ fun DadaPill(
     Surface(
         onClick = onClick,
         modifier = modifier
-            .defaultMinSize(minHeight = MinTouchTarget)
+            .defaultMinSize(minHeight = 38.dp)
             .semantics { role = Role.Button },
         shape = DadaTheme.shapes.pill,
         color = containerColor,
@@ -44,7 +46,7 @@ fun DadaPill(
         border = border,
     ) {
         Row(
-            modifier = Modifier.padding(PaddingValues(horizontal = 14.dp, vertical = 10.dp)),
+            modifier = Modifier.padding(PaddingValues(horizontal = 14.dp, vertical = 8.dp)),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {

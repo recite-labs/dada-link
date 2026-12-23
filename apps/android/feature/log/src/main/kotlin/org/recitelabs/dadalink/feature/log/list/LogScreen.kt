@@ -1,20 +1,26 @@
 package org.recitelabs.dadalink.feature.log.list
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,28 +32,32 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import org.recitelabs.dadalink.core.designsystem.component.DadaBadge
+import java.text.NumberFormat
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import org.recitelabs.dadalink.core.designsystem.component.DadaButton
+import org.recitelabs.dadalink.core.designsystem.component.DadaButtonPair
+import org.recitelabs.dadalink.core.designsystem.component.DadaButtonStyle
 import org.recitelabs.dadalink.core.designsystem.component.DadaCard
-import org.recitelabs.dadalink.core.designsystem.component.DadaOutlinedButton
 import org.recitelabs.dadalink.core.designsystem.component.DadaTextButton
-import org.recitelabs.dadalink.core.designsystem.component.IconBadge
+import org.recitelabs.dadalink.core.designsystem.component.RowIcon
 import org.recitelabs.dadalink.core.designsystem.icon.DadaIcons
 import org.recitelabs.dadalink.core.designsystem.theme.DadaTheme
 import org.recitelabs.dadalink.core.model.LogEntry
 import org.recitelabs.dadalink.core.model.WagesSummary
 import org.recitelabs.dadalink.core.ui.DadaScreen
 import org.recitelabs.dadalink.core.ui.PhonePreviews
+import org.recitelabs.dadalink.core.ui.R as CoreUiR
 import org.recitelabs.dadalink.core.ui.shareText
 import org.recitelabs.dadalink.feature.log.R
-import java.text.NumberFormat
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import org.recitelabs.dadalink.core.ui.R as CoreUiR
+import org.recitelabs.dadalink.feature.log.ShortDate
 
 @Composable
 internal fun LogDestination(onBack: () -> Unit, onAdd: () -> Unit, viewModel: LogViewModel = hiltViewModel()) {
@@ -74,6 +84,7 @@ internal fun LogDestination(onBack: () -> Unit, onAdd: () -> Unit, viewModel: Lo
 }
 
 /** 06 Private log. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LogScreen(
     state: LogUiState,
@@ -84,37 +95,48 @@ fun LogScreen(
     modifier: Modifier = Modifier,
 ) {
     var confirmShare by remember { mutableStateOf(false) }
+    var openEntry by remember { mutableStateOf<LogEntry?>(null) }
     var confirmDelete by remember { mutableStateOf<Long?>(null) }
     val ready = state as? LogUiState.Ready
 
     DadaScreen(title = stringResource(R.string.log_title), onBack = onBack, modifier = modifier, secure = true) {
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(horizontal = DadaTheme.spacing.screen, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            item { DadaBadge(stringResource(R.string.log_encrypted), icon = DadaIcons.Lock) }
+        LazyColumn(modifier = Modifier.weight(1f), contentPadding = PaddingValues(bottom = 8.dp)) {
             item { WagesCard(ready?.wages ?: WagesSummary.Empty) }
+            item { EncryptedNote() }
             if (ready != null && ready.entries.isEmpty()) {
-                item { Text(stringResource(R.string.log_empty), style = DadaTheme.typography.body, color = DadaTheme.colors.muted) }
+                item {
+                    Text(
+                        stringResource(R.string.log_empty),
+                        style = DadaTheme.typography.body,
+                        color = DadaTheme.colors.muted,
+                        modifier = Modifier.padding(horizontal = DadaTheme.spacing.screen, vertical = 12.dp),
+                    )
+                }
             }
-            items(ready?.entries.orEmpty(), key = { it.id }) { entry -> EntryRow(entry, onLongPress = { confirmDelete = entry.id }) }
+            items(ready?.entries.orEmpty(), key = { it.id }) { entry -> EntryRow(entry, onOpen = { openEntry = entry }) }
         }
-        Row(
-            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(DadaTheme.spacing.screen),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            DadaButton(stringResource(R.string.log_add), onClick = onAdd, leadingIcon = DadaIcons.Add, modifier = Modifier.weight(1f))
-            DadaOutlinedButton(
-                stringResource(R.string.log_share),
-                onClick = { confirmShare = true },
-                enabled = !ready?.entries.isNullOrEmpty(),
-                leadingIcon = DadaIcons.Share,
-                modifier = Modifier.weight(1f),
-            )
-        }
+        DadaButtonPair(
+            modifier = Modifier.navigationBarsPadding().padding(DadaTheme.spacing.screen),
+            first = { DadaButton(stringResource(R.string.log_add), onClick = onAdd, leadingIcon = DadaIcons.Add, modifier = it) },
+            second = {
+                DadaButton(
+                    stringResource(R.string.log_share),
+                    onClick = { confirmShare = true },
+                    enabled = !ready?.entries.isNullOrEmpty(),
+                    style = DadaButtonStyle.Secondary,
+                    leadingIcon = DadaIcons.Share,
+                    modifier = it,
+                )
+            },
+        )
     }
 
+    openEntry?.let { entry ->
+        // The sheet inherits this screen's protection against screenshots.
+        ModalBottomSheet(onDismissRequest = { openEntry = null }, containerColor = DadaTheme.colors.ground, shape = DadaTheme.shapes.sheet) {
+            EntryDetails(entry, onDelete = { openEntry = null; confirmDelete = entry.id })
+        }
+    }
     if (confirmShare && ready != null) {
         AlertDialog(
             onDismissRequest = { confirmShare = false },
@@ -138,73 +160,143 @@ fun LogScreen(
 @Composable
 private fun WagesCard(wages: WagesSummary) {
     val colors = DadaTheme.colors
+    val type = DadaTheme.typography
     DadaCard(
-        modifier = Modifier.fillMaxWidth(),
-        containerColor = colors.primaryDeep,
-        contentColor = colors.onPrimary,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = DadaTheme.spacing.screen),
+        containerColor = colors.tint,
         shape = DadaTheme.shapes.cardLarge,
         contentPadding = 20.dp,
     ) {
-        Text(stringResource(R.string.log_wages_owed), style = DadaTheme.typography.label, color = colors.onPrimary.copy(alpha = 0.8f))
         val owed = wages.owedByCurrency.filterValues { it > 0 }
         if (owed.isEmpty()) {
-            Text(stringResource(R.string.log_wages_none), style = DadaTheme.typography.title, color = colors.onPrimary)
+            Text(stringResource(R.string.log_wages_none), style = type.title, color = colors.ink)
         } else {
-            owed.forEach { (currency, amount) ->
-                Text("${amount.formatted()} $currency", style = DadaTheme.typography.display, color = colors.onPrimary)
-            }
-            Text(stringResource(R.string.log_wages_basis), style = DadaTheme.typography.caption, color = colors.accent)
+            Text(stringResource(R.string.log_wages_owed), style = type.bodySmall, color = colors.muted)
+            owed.forEach { (currency, amount) -> Text("${amount.formatted()} $currency", style = type.display, color = colors.ink) }
+            Text(stringResource(R.string.log_wages_basis), style = type.bodySmall, color = colors.muted)
         }
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun EntryRow(entry: LogEntry, onLongPress: () -> Unit) {
-    val colors = DadaTheme.colors
-    val (icon, title, detail) = when (entry) {
-        is LogEntry.Wage -> Triple(
-            DadaIcons.Wage,
-            stringResource(R.string.log_kind_wage),
-            stringResource(R.string.log_wage_line, "${entry.expected.formatted()} ${entry.currency}", "${entry.received.formatted()} ${entry.currency}"),
-        )
-        is LogEntry.Hours -> Triple(
-            DadaIcons.Hours,
-            stringResource(R.string.log_kind_hours),
-            stringResource(R.string.log_hours_line, entry.hoursWorked.toString().removeSuffix(".0")) +
-                if (!entry.hadRestDay) " · " + stringResource(R.string.log_no_rest) else "",
-        )
-        is LogEntry.Incident -> Triple(
-            DadaIcons.Warning,
-            stringResource(R.string.log_kind_incident),
-            if (entry.photoIds.isNotEmpty()) pluralStringResource(R.plurals.log_photos, entry.photoIds.size, entry.photoIds.size) else "",
-        )
-    }
-    DadaCard(
-        modifier = Modifier.fillMaxWidth().combinedClickable(onClick = {}, onLongClick = onLongPress, onLongClickLabel = stringResource(R.string.log_delete)),
-        containerColor = colors.ground,
-        border = BorderStroke(1.dp, colors.line),
-        contentPadding = 14.dp,
+private fun EncryptedNote() {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = DadaTheme.spacing.screen, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-            IconBadge(icon, containerColor = if (entry is LogEntry.Incident) colors.accentTint else colors.tint, contentColor = if (entry is LogEntry.Incident) colors.ink else colors.primary)
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(title, style = DadaTheme.typography.titleSmall, color = colors.ink, modifier = Modifier.weight(1f))
-                    Text(entry.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)), style = DadaTheme.typography.caption, color = colors.muted)
-                }
-                if (detail.isNotBlank()) Text(detail, style = DadaTheme.typography.bodySmall, color = colors.ink)
-                if (entry is LogEntry.Wage && entry.owed > 0) {
-                    Text(stringResource(R.string.log_wage_owed, "${entry.owed.formatted()} ${entry.currency}"), style = DadaTheme.typography.caption, color = colors.sos)
-                }
-                if (entry.note.isNotBlank()) Text(entry.note, style = DadaTheme.typography.bodySmall, color = colors.muted)
+        Icon(DadaIcons.LockOutline, contentDescription = null, tint = DadaTheme.colors.muted, modifier = Modifier.size(16.dp))
+        Text(stringResource(R.string.log_encrypted), style = DadaTheme.typography.caption, color = DadaTheme.colors.muted)
+    }
+}
+
+/** Like a chat in a messenger: what it is, the day, and the line that matters most. */
+@Composable
+private fun EntryRow(entry: LogEntry, onOpen: () -> Unit) {
+    val colors = DadaTheme.colors
+    val type = DadaTheme.typography
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onOpen)
+            .heightIn(min = 74.dp)
+            .padding(horizontal = DadaTheme.spacing.screen, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        RowIcon(entry.icon())
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(entry.title(), style = type.rowTitle, color = colors.ink, modifier = Modifier.weight(1f).alignByBaseline())
+                Text(entry.date.format(ShortDate), style = type.caption, color = colors.muted, modifier = Modifier.alignByBaseline())
             }
-            IconButton(onClick = onLongPress) {
-                Icon(DadaIcons.Close, contentDescription = stringResource(R.string.log_delete), tint = colors.muted)
-            }
+            val owed = (entry as? LogEntry.Wage)?.takeIf { it.owed > 0 }
+            Text(
+                text = if (owed != null) stringResource(R.string.log_wage_owed, "${owed.owed.formatted()} ${owed.currency}") else entry.summary(),
+                style = type.bodySmall,
+                fontWeight = if (owed != null) FontWeight.Medium else null,
+                color = if (owed != null) colors.sosDeep else colors.muted,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
+
+/** Everything written in one entry, with Delete. Shown in a sheet over the list. */
+@Composable
+fun EntryDetails(entry: LogEntry, onDelete: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = DadaTheme.colors
+    val type = DadaTheme.typography
+    Column(
+        modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(entry.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)), style = type.bodySmall, color = colors.muted)
+        Text(entry.title(), style = type.headline, color = colors.ink)
+        Column(Modifier.padding(vertical = 8.dp)) { entry.facts().forEach { (label, value) -> Fact(label, value) } }
+        if (entry.note.isNotBlank()) Text(entry.note, style = type.body, color = colors.ink)
+        DadaButton(
+            stringResource(R.string.log_delete),
+            onClick = onDelete,
+            style = DadaButtonStyle.DangerSoft,
+            modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
+        )
+    }
+}
+
+private fun LogEntry.icon() = when (this) {
+    is LogEntry.Wage -> DadaIcons.WageOutline
+    is LogEntry.Hours -> DadaIcons.HoursOutline
+    is LogEntry.Incident -> DadaIcons.Warning
+}
+
+@Composable
+private fun LogEntry.title() = stringResource(
+    when (this) {
+        is LogEntry.Wage -> R.string.log_kind_wage
+        is LogEntry.Hours -> R.string.log_kind_hours
+        is LogEntry.Incident -> R.string.log_kind_incident
+    },
+)
+
+/** The one line for the list: her own words for an incident, the numbers for the rest. */
+@Composable
+private fun LogEntry.summary(): String = when (this) {
+    is LogEntry.Wage -> stringResource(R.string.log_wage_paid, "${received.formatted()} $currency")
+    is LogEntry.Hours -> stringResource(R.string.log_hours_line, hoursWorked.plain()) + if (hadRestDay) "" else " · " + stringResource(R.string.log_no_rest)
+    is LogEntry.Incident -> note.ifBlank { photos() }
+}
+
+/** Label and amount; the amount is empty when the label says it all. */
+@Composable
+private fun LogEntry.facts(): List<Pair<String, String>> = when (this) {
+    is LogEntry.Wage -> listOfNotNull(
+        stringResource(R.string.log_expected) to "${expected.formatted()} $currency",
+        stringResource(R.string.log_received) to "${received.formatted()} $currency",
+        if (owed > 0) stringResource(R.string.log_wages_owed) to "${owed.formatted()} $currency" else null,
+    )
+    is LogEntry.Hours -> listOfNotNull(
+        stringResource(R.string.log_hours) to hoursWorked.plain(),
+        if (hadRestDay) null else stringResource(R.string.log_no_rest) to "",
+    )
+    is LogEntry.Incident -> if (photoIds.isEmpty()) emptyList() else listOf(photos() to "")
+}
+
+@Composable
+private fun LogEntry.Incident.photos() =
+    if (photoIds.isEmpty()) "" else pluralStringResource(R.plurals.log_photos, photoIds.size, photoIds.size)
+
+@Composable
+private fun Fact(label: String, value: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(label, style = DadaTheme.typography.body, color = DadaTheme.colors.muted, modifier = Modifier.weight(1f).alignByBaseline())
+        if (value.isNotEmpty()) Text(value, style = DadaTheme.typography.rowTitle, color = DadaTheme.colors.ink, modifier = Modifier.alignByBaseline())
+    }
+}
+
+private fun Double.plain() = toString().removeSuffix(".0")
+
 
 private fun Long.formatted(): String = NumberFormat.getIntegerInstance().format(this)
 

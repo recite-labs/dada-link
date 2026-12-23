@@ -3,6 +3,7 @@ package org.recitelabs.dadalink.feature.onboarding.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -12,11 +13,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.recitelabs.dadalink.core.designsystem.component.DadaButton
-import org.recitelabs.dadalink.core.designsystem.component.DadaChoiceCard
+import org.recitelabs.dadalink.core.designsystem.component.DadaButtonStyle
+import org.recitelabs.dadalink.core.designsystem.component.DadaChoiceRow
 import org.recitelabs.dadalink.core.designsystem.component.DadaSwitchRow
 import org.recitelabs.dadalink.core.designsystem.theme.DadaTheme
 import org.recitelabs.dadalink.core.designsystem.theme.NotoSansEthiopicFontFamily
@@ -24,12 +29,12 @@ import org.recitelabs.dadalink.core.model.AppLanguage
 import org.recitelabs.dadalink.core.model.DisguiseMode
 import org.recitelabs.dadalink.core.ui.DadaScreen
 import org.recitelabs.dadalink.core.ui.PhonePreviews
+import org.recitelabs.dadalink.core.ui.R as CoreUiR
 import org.recitelabs.dadalink.feature.onboarding.R
 import org.recitelabs.dadalink.feature.onboarding.setup.ContactForm
 import org.recitelabs.dadalink.feature.onboarding.setup.DisguiseOptions
 import org.recitelabs.dadalink.feature.onboarding.setup.Section
 import org.recitelabs.dadalink.feature.onboarding.setup.TrustedContactFields
-import org.recitelabs.dadalink.core.ui.R as CoreUiR
 
 @Composable
 internal fun SafetySettingsDestination(onBack: () -> Unit, viewModel: SafetySettingsViewModel = hiltViewModel()) {
@@ -56,7 +61,7 @@ internal fun SafetySettingsDestination(onBack: () -> Unit, viewModel: SafetySett
 }
 
 @Composable
-internal fun SafetySettingsScreen(
+fun SafetySettingsScreen(
     state: SafetySettingsUiState,
     onBack: () -> Unit,
     onLanguage: (AppLanguage) -> Unit,
@@ -69,21 +74,32 @@ internal fun SafetySettingsScreen(
     DadaScreen(title = stringResource(R.string.onboarding_settings_title), onBack = onBack, modifier = modifier, secure = true) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = DadaTheme.spacing.screen),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(32.dp),
         ) {
-            Section(title = stringResource(R.string.onboarding_contact_title), body = stringResource(R.string.onboarding_contact_body)) {
+            Section(title = stringResource(R.string.onboarding_contact_title), body = stringResource(R.string.onboarding_contact_settings_body)) {
                 TrustedContactFields(contactForm)
-                Spacer(Modifier.height(8.dp))
-                DadaButton(stringResource(CoreUiR.string.core_ui_save), onClick = onSaveContact)
-                if (state.contactSaved) Text(stringResource(R.string.onboarding_settings_saved), style = DadaTheme.typography.caption, color = DadaTheme.colors.safe)
+                DadaButton(
+                    stringResource(CoreUiR.string.core_ui_save),
+                    onClick = onSaveContact,
+                    style = DadaButtonStyle.Secondary,
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                )
+                if (state.contactSaved) {
+                    Text(
+                        stringResource(R.string.onboarding_settings_saved),
+                        style = DadaTheme.typography.label,
+                        color = DadaTheme.colors.safeDeep,
+                        modifier = Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
             }
             Section(title = stringResource(R.string.onboarding_disguise_title)) {
                 DisguiseOptions(selected = state.disguise, onSelect = onDisguise)
             }
             Section(title = stringResource(R.string.onboarding_language)) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     AppLanguage.entries.filter { it.isAvailable }.forEach { lang ->
-                        DadaChoiceCard(
+                        DadaChoiceRow(
                             title = lang.endonym,
                             selected = lang == state.language,
                             onClick = { onLanguage(lang) },
@@ -98,7 +114,7 @@ internal fun SafetySettingsScreen(
                 checked = state.hideNotificationContent,
                 onCheckedChange = onHideNotifications,
             )
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(8.dp))
         }
     }
 }

@@ -9,6 +9,7 @@ import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Home
@@ -68,6 +69,7 @@ object DadaIcons {
     val CallOutline: ImageVector = Icons.Outlined.Call
     val Check: ImageVector = Icons.Rounded.Check
     val CheckCircle: ImageVector = Icons.Rounded.CheckCircle
+    val Checklist: ImageVector = Icons.Outlined.Checklist
     val Chevron: ImageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight
     val Close: ImageVector = Icons.Rounded.Close
     val Copy: ImageVector = Icons.Rounded.ContentCopy

@@ -2,12 +2,10 @@ package org.recitelabs.dadalink.core.designsystem.component
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,11 +18,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.recitelabs.dadalink.core.designsystem.theme.DadaTheme
 
-/** Surface card with optional click. Defaults: lavender surface, hairline border, 16dp radius. */
+/** Borderless surface card with optional click. */
 @Composable
 fun DadaCard(
     modifier: Modifier = Modifier,
@@ -80,48 +80,16 @@ fun IconBadge(
     }
 }
 
-/** Full-width list row with icon, title/subtitle and trailing content. */
+/** Quiet group title. Pads itself, so it lines up with full-width rows. */
 @Composable
-fun DadaListRow(
-    title: String,
-    modifier: Modifier = Modifier,
-    subtitle: String? = null,
-    icon: ImageVector? = null,
-    onClick: (() -> Unit)? = null,
-    trailing: @Composable (() -> Unit)? = null,
-) {
-    DadaCard(
-        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = 64.dp),
-        onClick = onClick,
-        containerColor = DadaTheme.colors.ground,
-        border = BorderStroke(1.dp, DadaTheme.colors.line),
-        contentPadding = 14.dp,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (icon != null) IconBadge(icon)
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, style = DadaTheme.typography.titleSmall, color = DadaTheme.colors.ink)
-                if (subtitle != null) {
-                    Text(text = subtitle, style = DadaTheme.typography.caption, color = DadaTheme.colors.muted)
-                }
-            }
-            if (trailing != null) trailing()
-        }
-    }
-}
-
-@Composable
-fun SectionHeader(text: String, modifier: Modifier = Modifier, trailing: @Composable (() -> Unit)? = null) {
-    Row(
-        modifier = modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = text,
-            style = DadaTheme.typography.titleSmall,
-            color = DadaTheme.colors.ink,
-            modifier = Modifier.weight(1f),
-        )
-        if (trailing != null) trailing()
-    }
+fun SectionHeader(text: String, modifier: Modifier = Modifier, top: Dp = 20.dp) {
+    Text(
+        text = text,
+        style = DadaTheme.typography.label,
+        color = DadaTheme.colors.muted,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = DadaTheme.spacing.screen, end = DadaTheme.spacing.screen, top = top, bottom = 6.dp)
+            .semantics { heading() },
+    )
 }
