@@ -19,10 +19,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -32,9 +33,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import org.recitelabs.dadalink.core.designsystem.theme.DadaTheme
+import org.recitelabs.dadalink.core.designsystem.theme.InterFontFamily
 
 /**
  * Press-and-hold SOS: a ring fills over [holdMillis]; releasing early cancels. Prevents pocket
@@ -47,7 +48,7 @@ fun HoldToSendButton(
     enabled: Boolean,
     onComplete: () -> Unit,
     modifier: Modifier = Modifier,
-    size: Dp = 220.dp,
+    size: Dp = 300.dp,
     holdMillis: Int = 3_000,
 ) {
     val progress = remember { Animatable(0f) }
@@ -83,7 +84,7 @@ fun HoldToSendButton(
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            val stroke = 14.dp.toPx()
+            val stroke = this.size.width * RING_FRACTION
             val inset = stroke / 2
             val arcSize = Size(this.size.width - stroke, this.size.height - stroke)
             drawArc(colors.sosTint, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
@@ -91,12 +92,17 @@ fun HoldToSendButton(
         }
         Box(
             Modifier
-                .padding(24.dp)
+                .padding(size * RING_FRACTION)
                 .fillMaxSize()
                 .background(if (enabled) colors.sos else colors.line, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Text(label, color = colors.onSos, fontSize = 44.sp, fontWeight = FontWeight.ExtraBold, style = DadaTheme.typography.display)
+            // Sized from the circle, not the font scale, so it always fits.
+            val fontSize = with(LocalDensity.current) { (size * 0.22f).toSp() }
+            Text(label, color = colors.onSos, fontFamily = InterFontFamily, fontSize = fontSize, fontWeight = FontWeight.ExtraBold)
         }
     }
 }
+
+/** Width of the progress ring relative to the button. */
+private const val RING_FRACTION = 0.08f

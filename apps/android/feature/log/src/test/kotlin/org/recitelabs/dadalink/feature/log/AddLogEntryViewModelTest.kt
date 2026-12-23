@@ -1,11 +1,13 @@
 package org.recitelabs.dadalink.feature.log
 
+import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
 import org.recitelabs.dadalink.core.model.LogEntry
 import org.recitelabs.dadalink.core.testing.MainDispatcherRule
 import org.recitelabs.dadalink.core.testing.fake.FakePrivateLogRepository
@@ -13,16 +15,27 @@ import org.recitelabs.dadalink.feature.log.add.AddLogEntryAction
 import org.recitelabs.dadalink.feature.log.add.AddLogEntryViewModel
 import org.recitelabs.dadalink.feature.log.add.EntryField
 import org.recitelabs.dadalink.feature.log.add.EntryKind
+import org.robolectric.RobolectricTestRunner
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
+/** Robolectric because SavedStateHandle.toRoute decodes through Android's Bundle. */
+@RunWith(RobolectricTestRunner::class)
 class AddLogEntryViewModelTest {
     @get:Rule val main = MainDispatcherRule()
 
     private val repo = FakePrivateLogRepository()
-    private val vm = AddLogEntryViewModel(repo, Clock.fixed(Instant.parse("2026-10-31T09:00:00Z"), ZoneOffset.UTC))
+    private fun viewModel(handle: SavedStateHandle = SavedStateHandle()) =
+        AddLogEntryViewModel(repo, Clock.fixed(Instant.parse("2026-10-31T09:00:00Z"), ZoneOffset.UTC), handle)
+
+    private val vm = viewModel()
+
+    @Test fun `starts on the kind chosen on Home`() {
+        assertEquals(EntryKind.HOURS, viewModel(SavedStateHandle(mapOf("kind" to EntryKind.HOURS))).uiState.value.kind)
+        assertEquals(EntryKind.WAGE, vm.uiState.value.kind)
+    }
 
     @Test fun `saves a wage entry dated today`() = runTest {
         vm.onAction(AddLogEntryAction.ExpectedChanged("1,000"))

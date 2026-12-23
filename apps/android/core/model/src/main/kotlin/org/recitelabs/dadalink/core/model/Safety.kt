@@ -27,6 +27,4 @@ data class UserSettings(
     val lastCheckIn: Instant? = null,
 )
 
-enum class Mood { GOOD, TIRED, LOW, NOT_SAFE }
-
 data class GeoPoint(val latitude: Double, val longitude: Double, val accuracyMeters: Float?)

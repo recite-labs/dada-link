@@ -33,6 +33,10 @@ data class HelpDirectory(
             all.firstOrNull { it.kind == HelpContactKind.EMBASSY && it.phone != null }
                 ?: all.firstOrNull { it.id.startsWith("embassy") }
         }
+
+    /** Labour complaints line, if the directory has one that can be called. */
+    val labour: HelpContact?
+        get() = sections.flatMap { it.contacts }.firstOrNull { it.kind == HelpContactKind.LABOUR && it.phone != null }
 }
 
 enum class ArticleCategory { RIGHTS, HEALTH, BEFORE_YOU_GO, RETURN }

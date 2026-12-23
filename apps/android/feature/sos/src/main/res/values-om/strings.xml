@@ -5,11 +5,7 @@
     <string name="sos_hold_body">Sekondii 3f qabadhu. Haquuf gadi dhiisi.</string>
     <string name="sos_hold_button">SOS erguuf sekondii 3f tuqii qabadhu</string>
     <string name="sos_sending">Ergaa jira…</string>
-    <string name="sos_what_sent">Wanti ergamu</string>
-    <string name="sos_to">Gara %1$s (%2$s)</string>
-    <string name="sos_by_sms">SMS-dhaan gara %1$s — appiin SMS kee ni banama, ergi tuqi. Interneetii malee hojjeta</string>
     <string name="sos_by_telegram">Yeroo interneetii jiru Telegram-iin gara %1$s</string>
-    <string name="sos_your_location">Bakka itti argamtu (yoo jiraate)</string>
     <string name="sos_time">Yeroo</string>
     <string name="sos_message">%1$s gargaarsa barbaaddi. Kun SOS DadaLink irraa ti. Maaloo bilbili ykn gargaarsa barbaadi.</string>
     <string name="sos_message_someone">Gargaarsa nan barbaada</string>
@@ -37,4 +33,8 @@
     <string name="sos_next">Itti aanee maal</string>
     <string name="sos_send_again">Irra deebi’ii ergi</string>
     <string name="sos_safe_now">Amma nagaa dha</string>
+    <string name="sos_close">Cufi</string>
+    <string name="sos_location_and_time">Bakka itti argamtuu fi yeroo</string>
+    <string name="sos_channel_telegram">Telegram</string>
+    <string name="sos_sms_note">Appiin SMS kee ni banama, ergi tuqi. Interneetii malee hojjeta.</string>
 </resources>

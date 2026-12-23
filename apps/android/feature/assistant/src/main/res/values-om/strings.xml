@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="assistant_title">Daadaa gaafadhu</string>
     <string name="assistant_intro">Akkam. Ani Daadaa dha. Waa’ee hojii, mirgaa ykn fayyaa kee jechoota keetiin na gaafadhu. Haasaan keenya hin olkaa’amu.</string>
     <string name="assistant_input">Gaaffii kee barreessi…</string>
     <string name="assistant_send">Ergi</string>
@@ -20,4 +19,9 @@
     <string name="assistant_feedback_yes">Eeyyee</string>
     <string name="assistant_feedback_no">Lakki</string>
     <string name="assistant_feedback_thanks">Nutti himuu keetiif galatoomi.</string>
+    <string name="assistant_name">Daadaa</string>
+    <string name="assistant_not_saved">Haasaan hin olkaa’amu</string>
+    <string name="assistant_next">Itti aansii gaafadhu</string>
+    <string name="assistant_call_embassy">Embaasii bilbili</string>
+    <string name="assistant_add_to_log">Galmeetti dabali</string>
 </resources>

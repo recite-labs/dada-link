@@ -5,11 +5,7 @@
     <string name="sos_hold_body">ለ3 ሰከንድ ተጭነሽ ያዢ። ለመሰረዝ ልቀቂ።</string>
     <string name="sos_hold_button">SOS ለመላክ ለ3 ሰከንድ ተጭነሽ ያዢ</string>
     <string name="sos_sending">በመላክ ላይ…</string>
-    <string name="sos_what_sent">የሚላከው</string>
-    <string name="sos_to">ለ%1$s (%2$s)</string>
-    <string name="sos_by_sms">በኤስኤምኤስ ወደ %1$s — የመልዕክት መተግበሪያሽ ይከፈታል፣ ላክን ተጫኚ። ያለ ኢንተርኔት ይሠራል</string>
     <string name="sos_by_telegram">ኢንተርኔት ሲኖር በቴሌግራም ወደ %1$s</string>
-    <string name="sos_your_location">ያለሽበት ቦታ (ካለ)</string>
     <string name="sos_time">ሰዓቱ</string>
     <string name="sos_message">%1$s እርዳታ ያስፈልጋታል። ይህ ከዳዳሊንክ የተላከ SOS ነው። እባክሽ ደውዪላት ወይም እርዳታ አፈላልጊ።</string>
     <string name="sos_message_someone">እርዳታ እፈልጋለሁ</string>
@@ -37,4 +33,8 @@
     <string name="sos_next">ቀጥሎ ምን</string>
     <string name="sos_send_again">እንደገና ላኪ</string>
     <string name="sos_safe_now">አሁን ደህና ነኝ</string>
+    <string name="sos_close">ዝጊ</string>
+    <string name="sos_location_and_time">ያለሽበት ቦታ እና ሰዓቱ</string>
+    <string name="sos_channel_telegram">ቴሌግራም</string>
+    <string name="sos_sms_note">የመልዕክት መተግበሪያሽ ይከፈታል፣ ላክን ተጫኚ። ያለ ኢንተርኔት ይሠራል።</string>
 </resources>

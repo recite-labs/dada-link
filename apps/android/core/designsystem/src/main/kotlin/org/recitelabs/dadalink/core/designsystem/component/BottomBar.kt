@@ -1,19 +1,17 @@
 package org.recitelabs.dadalink.core.designsystem.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -21,25 +19,28 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.recitelabs.dadalink.core.designsystem.theme.DadaTheme
+import org.recitelabs.dadalink.core.designsystem.theme.InterFontFamily
 
 data class BottomBarItem(
     val key: String,
     val label: String,
     val icon: ImageVector,
+    val selectedIcon: ImageVector = icon,
 )
 
-/**
- * Bottom navigation with a raised red SOS circle in the middle. Items are split evenly around the
- * SOS button (two left, two right in the designs).
- */
+/** Bottom navigation with the red SOS pill in the middle and the items split evenly around it. */
 @Composable
 fun DadaBottomBar(
     items: List<BottomBarItem>,
@@ -57,17 +58,14 @@ fun DadaBottomBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .height(68.dp)
-                    .padding(horizontal = 8.dp),
+                    .heightIn(min = 76.dp)
+                    .padding(horizontal = 4.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceAround,
             ) {
                 items.take(half).forEach { item ->
                     BottomItem(item, item.key == selectedKey, Modifier.weight(1f)) { onSelect(item) }
                 }
-                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    SosFab(label = sosLabel, onClick = onSos, modifier = Modifier.offset(y = (-14).dp))
-                }
+                SosPill(label = sosLabel, onClick = onSos, width = 80.dp, height = 54.dp)
                 items.drop(half).forEach { item ->
                     BottomItem(item, item.key == selectedKey, Modifier.weight(1f)) { onSelect(item) }
                 }
@@ -78,37 +76,57 @@ fun DadaBottomBar(
 
 @Composable
 private fun BottomItem(item: BottomBarItem, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val color = if (selected) DadaTheme.colors.primary else DadaTheme.colors.muted
+    val colors = DadaTheme.colors
+    val color = if (selected) colors.primary else colors.muted
     Column(
         modifier = modifier
-            .height(56.dp)
-            .selectable(selected = selected, role = Role.Tab, onClick = onClick),
+            .clip(DadaTheme.shapes.card)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .heightIn(min = 56.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
     ) {
-        Icon(item.icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
+        Box(
+            modifier = Modifier
+                .size(width = 56.dp, height = 32.dp)
+                .background(if (selected) colors.tint else Color.Transparent, DadaTheme.shapes.pill),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(if (selected) item.selectedIcon else item.icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
+        }
         Text(
             text = item.label,
             style = DadaTheme.typography.caption,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             color = color,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
-/** Raised circular SOS button. */
+/** Red SOS pill. It opens the SOS screen; only holding the button there sends an alert. */
 @Composable
-fun SosFab(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun SosPill(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, width: Dp = 64.dp, height: Dp = 40.dp) {
+    val colors = DadaTheme.colors
     Box(
         modifier = modifier
-            .size(64.dp)
-            .shadow(8.dp, CircleShape, ambientColor = DadaTheme.colors.sos, spotColor = DadaTheme.colors.sos)
-            .background(DadaTheme.colors.sos, CircleShape)
-            .border(4.dp, DadaTheme.colors.ground, CircleShape)
-            .selectable(selected = false, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label },
+            .clip(DadaTheme.shapes.pill)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label }
+            .heightIn(min = 48.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text = "SOS", style = DadaTheme.typography.label, fontWeight = FontWeight.ExtraBold, color = DadaTheme.colors.onSos)
+        Box(Modifier.size(width, height).background(colors.sos, DadaTheme.shapes.pill), contentAlignment = Alignment.Center) {
+            Text(
+                text = "SOS",
+                fontFamily = InterFontFamily,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = if (height > 48.dp) 19.sp else 15.sp,
+                color = colors.onSos,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
     }
 }

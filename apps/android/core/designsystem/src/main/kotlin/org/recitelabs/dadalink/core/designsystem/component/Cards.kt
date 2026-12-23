@@ -80,30 +80,6 @@ fun IconBadge(
     }
 }
 
-/** Home 2x2 tile: icon, title, one-line subtitle. */
-@Composable
-fun DadaTile(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    DadaCard(
-        modifier = modifier.defaultMinSize(minHeight = 120.dp),
-        onClick = onClick,
-        containerColor = DadaTheme.colors.ground,
-        border = BorderStroke(1.dp, DadaTheme.colors.line),
-        shape = DadaTheme.shapes.cardLarge,
-    ) {
-        IconBadge(icon)
-        Column(modifier = Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(text = title, style = DadaTheme.typography.titleSmall, color = DadaTheme.colors.ink)
-            Text(text = subtitle, style = DadaTheme.typography.caption, color = DadaTheme.colors.muted)
-        }
-    }
-}
-
 /** Full-width list row with icon, title/subtitle and trailing content. */
 @Composable
 fun DadaListRow(

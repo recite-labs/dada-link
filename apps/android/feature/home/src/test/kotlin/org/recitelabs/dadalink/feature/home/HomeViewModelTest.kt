@@ -1,6 +1,5 @@
 package org.recitelabs.dadalink.feature.home
 
-import app.cash.turbine.test
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -8,10 +7,11 @@ import org.junit.Assert.assertNotNull
 import org.junit.Rule
 import org.junit.Test
 import org.recitelabs.dadalink.core.domain.usecase.CheckInUseCase
-import org.recitelabs.dadalink.core.model.Mood
+import org.recitelabs.dadalink.core.model.Country
 import org.recitelabs.dadalink.core.model.UserSettings
 import org.recitelabs.dadalink.core.testing.MainDispatcherRule
 import org.recitelabs.dadalink.core.testing.TestData
+import org.recitelabs.dadalink.core.testing.fake.FakeContentRepository
 import org.recitelabs.dadalink.core.testing.fake.FakeSettingsRepository
 import java.time.Clock
 import java.time.Instant
@@ -21,16 +21,25 @@ class HomeViewModelTest {
     @get:Rule val main = MainDispatcherRule()
 
     private val settings = FakeSettingsRepository(UserSettings(isOnboarded = true, nickname = "Meron", trustedContact = TestData.almaz))
+    private val content = FakeContentRepository()
     private val clock = Clock.fixed(Instant.parse("2026-10-31T09:00:00Z"), ZoneOffset.UTC)
-    private val viewModel = HomeViewModel(settings, CheckInUseCase(settings, clock))
+    private val viewModel = HomeViewModel(settings, content, CheckInUseCase(settings, clock))
 
-    @Test fun `exposes greeting data and in-memory mood`() = runTest {
-        viewModel.uiState.test {
-            assertEquals(null, awaitItem().nickname) // initial
-            assertEquals("Meron", awaitItem().nickname)
-            viewModel.selectMood(Mood.LOW)
-            assertEquals(Mood.LOW, awaitItem().mood)
-        }
+    @Test fun `exposes the greeting and the numbers for her country`() = runTest {
+        val state = viewModel.uiState.first { it.nickname != null }
+        assertEquals("Meron", state.nickname)
+        assertEquals("911", state.directory?.emergency?.phone)
+    }
+
+    @Test fun `numbers follow a finished sync and a change of country`() = runTest {
+        viewModel.uiState.first { it.directory != null }
+
+        val newer = TestData.saudiDirectory.copy(emergency = TestData.saudiDirectory.emergency.copy(phone = "112"))
+        content.directories = mapOf(Country.SAUDI_ARABIA to newer)
+        viewModel.uiState.first { it.directory?.emergency?.phone == "112" }
+
+        settings.setCountry(Country.KUWAIT)
+        viewModel.uiState.first { it.nickname != null && it.directory == null }
     }
 
     @Test fun `check-in records the time`() = runTest {

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="assistant_title">ዳዳን ጠይቂ</string>
     <string name="assistant_intro">ሰላም። እኔ ዳዳ ነኝ። ስለ ሥራሽ፣ ስለ መብቶችሽ ወይም ስለ ጤናሽ በራስሽ ቃላት ጠይቂኝ። ውይይታችን አይቀመጥም።</string>
     <string name="assistant_input">ጥያቄሽን ጻፊ…</string>
     <string name="assistant_send">ላኪ</string>
@@ -20,4 +19,9 @@
     <string name="assistant_feedback_yes">አዎ</string>
     <string name="assistant_feedback_no">አይ</string>
     <string name="assistant_feedback_thanks">ስለነገርሽን እናመሰግናለን።</string>
+    <string name="assistant_name">ዳዳ</string>
+    <string name="assistant_not_saved">ውይይቱ አይቀመጥም</string>
+    <string name="assistant_next">ቀጥሎ ጠይቂ</string>
+    <string name="assistant_call_embassy">ኤምባሲ ደውዪ</string>
+    <string name="assistant_add_to_log">መዝገብ ጨምሪ</string>
 </resources>

@@ -47,12 +47,14 @@ data class DadaTypography(
     val headline: TextStyle,
     val title: TextStyle,
     val titleSmall: TextStyle,
+    /** Name on a list row or in a chat header. */
+    val rowTitle: TextStyle,
     val body: TextStyle,
     val bodySmall: TextStyle,
     val label: TextStyle,
     val caption: TextStyle,
 ) {
-    val all: List<TextStyle> get() = listOf(display, headline, title, titleSmall, body, bodySmall, label, caption)
+    val all: List<TextStyle> get() = listOf(display, headline, title, titleSmall, rowTitle, body, bodySmall, label, caption)
 }
 
 fun dadaTypography(script: Script = Script.Latin): DadaTypography {
@@ -73,6 +75,7 @@ fun dadaTypography(script: Script = Script.Latin): DadaTypography {
         headline = style(26f, FontWeight.ExtraBold, 30f, tight),
         title = style(20f, FontWeight.ExtraBold, 25f, if (ethiopic) 0.em else (-0.02).em),
         titleSmall = style(16f, FontWeight.Bold, 21f, if (ethiopic) 0.em else (-0.01).em),
+        rowTitle = style(17f, FontWeight.SemiBold, 22f),
         body = style(16f, FontWeight.Normal, 23f),
         bodySmall = style(15f, FontWeight.Normal, 21f),
         label = style(15f, FontWeight.SemiBold, 19f),

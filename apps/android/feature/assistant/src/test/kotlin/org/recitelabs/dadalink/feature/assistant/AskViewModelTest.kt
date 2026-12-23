@@ -10,6 +10,7 @@ import org.junit.Test
 import org.recitelabs.dadalink.core.domain.safety.EmergencyDetector
 import org.recitelabs.dadalink.core.domain.usecase.AskDadaUseCase
 import org.recitelabs.dadalink.core.domain.usecase.SendAssistantFeedbackUseCase
+import org.recitelabs.dadalink.core.model.ArticleCategory
 import org.recitelabs.dadalink.core.model.AssistantError
 import org.recitelabs.dadalink.core.model.AssistantEvent
 import org.recitelabs.dadalink.core.model.AssistantException
@@ -19,6 +20,8 @@ import org.recitelabs.dadalink.core.model.ChatRole
 import org.recitelabs.dadalink.core.model.SourceRef
 import org.recitelabs.dadalink.core.testing.MainDispatcherRule
 import org.recitelabs.dadalink.core.testing.fake.FakeAssistantRepository
+import org.recitelabs.dadalink.core.testing.TestData
+import org.recitelabs.dadalink.core.testing.fake.FakeContentRepository
 import org.recitelabs.dadalink.core.testing.fake.FakeSettingsRepository
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -39,10 +42,13 @@ class AskViewModelTest {
     )
 
     private val settings = FakeSettingsRepository()
+    private val content = FakeContentRepository()
 
     private fun viewModel(handle: SavedStateHandle = SavedStateHandle()) = AskViewModel(
         AskDadaUseCase(assistant, settings, EmergencyDetector()),
         SendAssistantFeedbackUseCase(assistant, settings),
+        settings,
+        content,
         handle,
     )
 
@@ -121,5 +127,18 @@ class AskViewModelTest {
 
         assertEquals(listOf(true to listOf("abroad-unpaid-wages")), assistant.feedback)
         assertEquals(true, vm.uiState.value.messages.last().feedback)
+    }
+
+    @Test fun `embassy and log shortcuts appear only under answers about rights`() = runTest {
+        content.allArticles = listOf(TestData.rightsArticle, TestData.rightsArticle.copy(id = "period", category = ArticleCategory.HEALTH))
+        val vm = viewModel()
+
+        assistant.events = listOf(AssistantEvent.TextDelta("It is common."), AssistantEvent.Sources(listOf(SourceRef("Period", null, "period"))))
+        vm.onAction(AskAction.Ask("my period is late"))
+        assertTrue(vm.uiState.value.rightsAnswers.isEmpty())
+
+        assistant.events = listOf(AssistantEvent.TextDelta("It is yours."), AssistantEvent.Sources(listOf(SourceRef("Passport", null, TestData.rightsArticle.id))))
+        vm.onAction(AskAction.Ask("passport"))
+        assertEquals(setOf(vm.uiState.value.messages.last().id), vm.uiState.value.rightsAnswers)
     }
 }

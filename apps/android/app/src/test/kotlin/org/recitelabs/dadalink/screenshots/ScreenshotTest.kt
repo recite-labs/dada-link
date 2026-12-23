@@ -1,22 +1,33 @@
 package org.recitelabs.dadalink.screenshots
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.recitelabs.dadalink.R
+import org.recitelabs.dadalink.core.designsystem.component.BottomBarItem
+import org.recitelabs.dadalink.core.designsystem.component.DadaBottomBar
+import org.recitelabs.dadalink.core.designsystem.icon.DadaIcons
 import org.recitelabs.dadalink.core.designsystem.theme.DadaTheme
 import org.recitelabs.dadalink.core.designsystem.theme.Script
 import org.recitelabs.dadalink.core.model.AppLanguage
 import org.recitelabs.dadalink.core.model.Article
 import org.recitelabs.dadalink.core.model.ArticleCategory
+import org.recitelabs.dadalink.core.model.AssistantError
 import org.recitelabs.dadalink.core.model.ChatMessage
 import org.recitelabs.dadalink.core.model.ChatRole
 import org.recitelabs.dadalink.core.model.Country
+import org.recitelabs.dadalink.core.model.HelpContact
+import org.recitelabs.dadalink.core.model.HelpContactKind
+import org.recitelabs.dadalink.core.model.HelpSection
 import org.recitelabs.dadalink.core.model.LogEntry
-import org.recitelabs.dadalink.core.model.Mood
 import org.recitelabs.dadalink.core.model.SourceRef
 import org.recitelabs.dadalink.core.model.WagesSummary
 import org.recitelabs.dadalink.core.testing.TestData
@@ -67,6 +78,21 @@ import java.time.LocalDate
 class ScreenshotTest {
     @get:Rule val compose = createComposeRule()
 
+    private val almazAm = TestData.almaz.copy(name = "አልማዝ", telegram = null)
+
+    /** Saudi directory with the numbers, and their unverified status, from content/directory/sa.yaml. */
+    private val directory = TestData.saudiDirectory.copy(
+        sections = listOf(
+            HelpSection(
+                "",
+                listOf(
+                    HelpContact("sa-embassy", "Ethiopian Embassy, Riyadh", "", "+966 11 482 3919", null, false, HelpContactKind.EMBASSY),
+                    HelpContact("sa-mhrsd", "Labour ministry", "", "19911", null, false, HelpContactKind.LABOUR),
+                ),
+            ),
+        ),
+    )
+
     private fun snap(name: String, script: Script = Script.Latin, content: @Composable () -> Unit) {
         compose.setContent { DadaTheme(script = script) { content() } }
         val dir = File(System.getProperty("user.dir"), "../docs/screenshots").canonicalFile
@@ -79,20 +105,38 @@ class ScreenshotTest {
         SafeSetupScreen(SafeSetupUiState(nickname = "Meron", pin = "20", contactName = "Almaz", contactRelation = "Sister", contactPhone = "+251 91 100 0000"), {}, {})
     }
 
-    @Test fun home() = snap("01_home") {
-        HomeScreen(
-            HomeUiState(nickname = "Meron", contact = TestData.almaz, lastCheckIn = Instant.parse("2026-10-29T10:00:00Z"), mood = Mood.TIRED),
-            {}, { _, _ -> }, {}, {}, {},
-            now = Instant.parse("2026-10-31T10:00:00Z"),
+    private val now = Instant.parse("2026-10-31T10:00:00Z")
+    private val homeState = HomeUiState("Meron", TestData.almaz, Instant.parse("2026-10-29T10:00:00Z"), directory)
+
+    /** Home inside the real bottom bar, as MainApp shows it. */
+    @Composable
+    private fun Home(state: HomeUiState) = Column {
+        Box(Modifier.weight(1f)) { HomeScreen(state, { _, _ -> }, {}, {}, {}, now = now) }
+        DadaBottomBar(
+            items = listOf(
+                BottomBarItem("home", stringResource(R.string.nav_home), DadaIcons.HomeOutline, DadaIcons.Home),
+                BottomBarItem("ask", stringResource(R.string.nav_ask), DadaIcons.AskOutline),
+                BottomBarItem("help", stringResource(R.string.nav_help), DadaIcons.CallOutline, DadaIcons.Call),
+                BottomBarItem("more", stringResource(R.string.nav_more), DadaIcons.Menu),
+            ),
+            selectedKey = "home", onSelect = {}, sosLabel = "SOS", onSos = {},
         )
     }
 
-    @Test fun homeAmharic() {
-        RuntimeEnvironment.setQualifiers("+am")
-        snap("01_home_am", Script.Ethiopic) {
-            HomeScreen(HomeUiState(nickname = "መሮን", language = AppLanguage.AMHARIC, contact = TestData.almaz.copy(name = "አልማዝ")), {}, { _, _ -> }, {}, {}, {})
-        }
+    private fun qualified(qualifiers: String, block: () -> Unit) {
+        RuntimeEnvironment.setQualifiers(qualifiers)
+        block()
     }
+
+    @Test fun home() = snap("01_home") { Home(homeState) }
+
+    @Test fun homeAmharic() = qualified("+am") {
+        snap("01_home_am", Script.Ethiopic) { Home(homeState.copy(nickname = "ሜሮን", contact = almazAm, lastCheckIn = Instant.parse("2026-10-30T10:00:00Z"))) }
+    }
+
+    @Test fun homeOromo() = qualified("+om") { snap("01_home_om") { Home(homeState) } }
+
+    @Test fun homeFirstRun() = snap("01b_home_no_contact") { Home(HomeUiState()) }
 
     @Test fun ask() = snap("02_ask_dada") {
         AskScreen(
@@ -101,15 +145,58 @@ class ScreenshotTest {
                     ChatMessage("1", ChatRole.USER, "Can my madam keep my passport?"),
                     ChatMessage(
                         "2", ChatRole.ASSISTANT,
-                        "No. In Saudi Arabia your employer is not allowed to keep your passport or iqama without your agreement. " +
-                            "Write down the date it was taken in your private log.",
-                        sources = listOf(SourceRef("Your rights as a domestic worker in Saudi Arabia", "DadaLink content team")),
-                        followUps = listOf("How do I report it?", "Call the embassy"),
+                        "No, your passport is yours. In Saudi Arabia your employer is not allowed to keep it without your agreement. [1]\n\n" +
+                            "## What you can do\n- Keep a clear photo of it in your private log. [1]\n- Write down the date it was taken. [1]\n" +
+                            "- Contact your embassy or the labour ministry. [1]\n\nSources:\n[1] My employer took my passport",
+                        sources = listOf(SourceRef("My employer took my passport", null, "passport-taken")),
                     ),
                 ),
+                rightsAnswers = setOf("2"),
+                embassyNumber = "+966114823919",
             ),
             {}, {}, {}, {},
         )
+    }
+
+    /** Smallest phones with the largest common font setting: nothing may be cut off or overlap. */
+    @Test fun homeLargeFont() = qualified("w320dp-h640dp") {
+        RuntimeEnvironment.setFontScale(1.5f)
+        snap("01c_home_small_large_font") { Home(homeState) }
+    }
+
+    @Test fun sosLargeFont() = qualified("w320dp-h640dp") {
+        RuntimeEnvironment.setFontScale(1.5f)
+        snap("04c_sos_small_large_font") {
+            SosScreen(SosUiState(nickname = "Meron", contact = TestData.almaz, embassyNumber = "+966114823919"), hasPermissions = true, {}, {}, {}, {}, {})
+        }
+    }
+
+    @Test fun askLargeFont() = qualified("w320dp-h640dp") {
+        RuntimeEnvironment.setFontScale(1.5f)
+        snap("02c_ask_small_large_font") {
+            AskScreen(AskUiState(messages = listOf(ChatMessage("1", ChatRole.USER, "My salary is late"), ChatMessage("2", ChatRole.ASSISTANT, "", error = AssistantError.OFFLINE))), {}, {}, {}, {})
+        }
+    }
+
+    @Test fun askAmharic() = qualified("+am") {
+        snap("02_ask_dada_am", Script.Ethiopic) {
+            AskScreen(
+                AskUiState(
+                    messages = listOf(
+                        ChatMessage("1", ChatRole.USER, "አሠሪዬ ፓስፖርቴን ወሰደብኝ"),
+                        ChatMessage(
+                            "2", ChatRole.ASSISTANT,
+                            "ፓስፖርትሽ የአንቺ ነው። ይህ ያንቺ ጥፋት አይደለም፤ እንዲመለስልሽ የመጠየቅ መብት አለሽ።\n\n" +
+                                "## ምን ማድረግ ትችያለሽ\n1. ቅጂዎችን አስቀምጪ\n2. በረጋ መንፈስ ጠይቂ\n3. ጻፊው\n4. እርዳታ ጠይቂ",
+                            sources = listOf(SourceRef("አሠሪዬ ፓስፖርቴን ወሰደ", null, "passport-taken")),
+                        ),
+                    ),
+                    rightsAnswers = setOf("2"),
+                    embassyNumber = "+966114823919",
+                ),
+                {}, {}, {}, {},
+            )
+        }
     }
 
     @Test fun help() = snap("03_help_numbers") {
@@ -120,7 +207,17 @@ class ScreenshotTest {
     }
 
     @Test fun sos() = snap("04_sos") {
-        SosScreen(SosUiState(nickname = "Meron", contact = TestData.almaz, embassyNumber = null), hasPermissions = true, {}, {}, {}, {}, {})
+        SosScreen(SosUiState(nickname = "Meron", contact = TestData.almaz.copy(telegram = null), embassyNumber = "+966114823919"), hasPermissions = true, {}, {}, {}, {}, {})
+    }
+
+    @Test fun sosAmharic() = qualified("+am") {
+        snap("04_sos_am", Script.Ethiopic) {
+            SosScreen(SosUiState(nickname = "ሜሮን", contact = almazAm, embassyNumber = "+966114823919"), hasPermissions = true, {}, {}, {}, {}, {})
+        }
+    }
+
+    @Test fun sosNeedsLocation() = snap("04b_sos_location") {
+        SosScreen(SosUiState(nickname = "Meron", contact = TestData.almaz, embassyNumber = null), hasPermissions = false, {}, {}, {}, {}, {})
     }
 
     @Test fun sosSent() = snap("05_sos_sent") {

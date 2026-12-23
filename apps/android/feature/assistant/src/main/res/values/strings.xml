@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="assistant_title">Ask Dada</string>
     <string name="assistant_intro">Selam. I’m Dada. Ask me anything about your work, your rights or your health — in your own words. Our conversation is not saved.</string>
     <string name="assistant_input">Type your question…</string>
     <string name="assistant_send">Send</string>
@@ -20,4 +19,9 @@
     <string name="assistant_feedback_yes">Yes</string>
     <string name="assistant_feedback_no">No</string>
     <string name="assistant_feedback_thanks">Thank you for telling us.</string>
+    <string name="assistant_name">Dada</string>
+    <string name="assistant_not_saved">Chat not saved</string>
+    <string name="assistant_next">Ask next</string>
+    <string name="assistant_call_embassy">Call embassy</string>
+    <string name="assistant_add_to_log">Add to log</string>
 </resources>
