@@ -7,9 +7,17 @@ import android.speech.RecognizerIntent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,11 +51,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -56,6 +67,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.os.ConfigurationCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.math.PI
+import kotlin.math.sin
 import org.recitelabs.dadalink.core.designsystem.component.CircleIconButton
 import org.recitelabs.dadalink.core.designsystem.component.DadaAvatar
 import org.recitelabs.dadalink.core.designsystem.component.DadaButton
@@ -63,7 +76,9 @@ import org.recitelabs.dadalink.core.designsystem.component.DadaButtonPair
 import org.recitelabs.dadalink.core.designsystem.component.DadaButtonStyle
 import org.recitelabs.dadalink.core.designsystem.component.DadaCard
 import org.recitelabs.dadalink.core.designsystem.component.DadaTextButton
+import org.recitelabs.dadalink.core.designsystem.component.IconBadge
 import org.recitelabs.dadalink.core.designsystem.component.SosPill
+import org.recitelabs.dadalink.core.designsystem.component.pressScale
 import org.recitelabs.dadalink.core.designsystem.icon.DadaIcons
 import org.recitelabs.dadalink.core.designsystem.theme.DadaTheme
 import org.recitelabs.dadalink.core.model.AssistantError
@@ -74,10 +89,10 @@ import org.recitelabs.dadalink.core.model.EmergencyNotice
 import org.recitelabs.dadalink.core.model.SourceRef
 import org.recitelabs.dadalink.core.ui.HideIconButton
 import org.recitelabs.dadalink.core.ui.PhonePreviews
+import org.recitelabs.dadalink.core.ui.R as CoreUiR
 import org.recitelabs.dadalink.core.ui.SecureScreen
 import org.recitelabs.dadalink.core.ui.dial
 import org.recitelabs.dadalink.core.ui.simpleMarkdown
-import org.recitelabs.dadalink.core.ui.R as CoreUiR
 
 @Composable
 internal fun AskDestination(onBack: () -> Unit, onSos: () -> Unit, onAddToLog: () -> Unit, viewModel: AskViewModel = hiltViewModel()) {
@@ -147,6 +162,7 @@ fun AskScreen(
         ) {
             if (state.messages.isEmpty()) {
                 item { Text(stringResource(R.string.assistant_intro), style = DadaTheme.typography.body, color = DadaTheme.colors.ink) }
+                item { Examples(enabled = !state.isAnswering) { onAction(AskAction.Ask(it)) } }
             }
             if (state.showEmergencyBanner) item { EmergencyBanner(onSos) }
             items(state.messages, key = { it.id }) { message ->
@@ -170,6 +186,62 @@ fun AskScreen(
             }
         }
         InputBar(state, onAction, onVoice)
+    }
+}
+
+/** Questions to tap when she does not know how to start, or finds typing hard. */
+@Composable
+private fun Examples(enabled: Boolean, onAsk: (String) -> Unit) {
+    val colors = DadaTheme.colors
+    val questions = listOf(
+        stringResource(R.string.assistant_example_passport) to DadaIcons.RightsOutline,
+        stringResource(R.string.assistant_example_salary) to DadaIcons.WageOutline,
+        stringResource(R.string.assistant_example_lonely) to DadaIcons.HealthOutline,
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(R.string.assistant_examples),
+            style = DadaTheme.typography.label,
+            color = colors.muted,
+            modifier = Modifier.padding(bottom = 4.dp).semantics { heading() },
+        )
+        questions.forEach { (question, icon) ->
+            val interaction = remember { MutableInteractionSource() }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .pressScale(interaction)
+                    .clip(DadaTheme.shapes.card)
+                    .background(colors.surface)
+                    .clickable(interactionSource = interaction, indication = LocalIndication.current, enabled = enabled, role = Role.Button) { onAsk(question) }
+                    .heightIn(min = 64.dp)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                IconBadge(icon)
+                Text(question, style = DadaTheme.typography.body, fontWeight = FontWeight.Medium, color = colors.ink, modifier = Modifier.weight(1f))
+                Icon(DadaIcons.Chevron, contentDescription = null, tint = colors.muted, modifier = Modifier.size(22.dp))
+            }
+        }
+    }
+}
+
+/** Dada is working on it. The spoken label is on the answer; these are only for the eye. */
+@Composable
+private fun TypingDots() {
+    val transition = rememberInfiniteTransition(label = "typing")
+    val phase by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1_200, easing = LinearEasing)), label = "phase")
+    val color = DadaTheme.colors.primary
+    Canvas(Modifier.size(width = 44.dp, height = 24.dp)) {
+        repeat(3) { index ->
+            val wave = sin((phase - index * 0.16f) * 2 * PI).toFloat().coerceAtLeast(0f)
+            drawCircle(
+                color = color.copy(alpha = 0.35f + 0.65f * wave),
+                radius = 4.dp.toPx(),
+                center = Offset(6.dp.toPx() + index * 14.dp.toPx(), size.height / 2 - 4.dp.toPx() * wave),
+            )
+        }
     }
 }
 
@@ -264,7 +336,7 @@ private fun AnswerText(message: ChatMessage) {
         },
     ) {
         if (message.text.isEmpty()) {
-            if (message.isStreaming) Text("…", style = type.title, color = colors.muted)
+            if (message.isStreaming) TypingDots()
             return@Column
         }
         val blocks = remember(message.text) { parseAnswer(message.text) }

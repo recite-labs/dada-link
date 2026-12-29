@@ -24,4 +24,8 @@
     <string name="assistant_next">Itti aansii gaafadhu</string>
     <string name="assistant_call_embassy">Embaasii bilbili</string>
     <string name="assistant_add_to_log">Galmeetti dabali</string>
+    <string name="assistant_examples">Fakkeenyaaf kana gaafadhu</string>
+    <string name="assistant_example_passport">Hojjechiisaan koo paaspoortii koo fudhate</string>
+    <string name="assistant_example_salary">Mindaan koo hin kaffalamne</string>
+    <string name="assistant_example_lonely">Baay’een kophaa na taha</string>
 </resources>

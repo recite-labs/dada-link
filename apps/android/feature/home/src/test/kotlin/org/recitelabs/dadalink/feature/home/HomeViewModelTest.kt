@@ -1,9 +1,9 @@
 package org.recitelabs.dadalink.feature.home
 
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Rule
 import org.junit.Test
 import org.recitelabs.dadalink.core.domain.usecase.CheckInUseCase
@@ -44,7 +44,7 @@ class HomeViewModelTest {
 
     @Test fun `check-in records the time`() = runTest {
         viewModel.onCheckedIn()
-        assertNotNull(settings.settings.first().lastCheckIn)
-        assertEquals(clock.instant(), settings.settings.first().lastCheckIn)
+        // Saved in the view model's own coroutine: wait for it instead of racing it.
+        assertEquals(clock.instant(), settings.settings.mapNotNull { it.lastCheckIn }.first())
     }
 }

@@ -27,4 +27,5 @@
     <string name="home_today">ዛሬ</string>
     <string name="home_yesterday">ትናንት</string>
     <string name="home_days_ago">ከ%1$d ቀናት በፊት</string>
+    <string name="home_check_in_again">እንደገና ላኪ</string>
 </resources>

@@ -27,4 +27,5 @@
     <string name="home_today">Har’a</string>
     <string name="home_yesterday">Kaleessa</string>
     <string name="home_days_ago">Guyyaa %1$d dura</string>
+    <string name="home_check_in_again">Irra deebi’ii ergi</string>
 </resources>

@@ -29,7 +29,8 @@ fun simpleMarkdown(text: String): AnnotatedString = buildAnnotatedString {
 }
 
 private fun AnnotatedString.Builder.appendInline(line: String) {
-    var rest = line
+    // A source number like [1] stays on the line of the word it belongs to.
+    var rest = line.replace(CITATION, "\u00A0[")
     while (true) {
         val start = rest.indexOf("**")
         val end = if (start >= 0) rest.indexOf("**", start + 2) else -1
@@ -44,4 +45,5 @@ private fun AnnotatedString.Builder.appendInline(line: String) {
 }
 
 private val HEADING = Regex("^#{1,6}\\s+")
+private val CITATION = Regex(" \\[(?=\\d+])")
 private val BULLET = Regex("^(\\s*)[-*]\\s+")

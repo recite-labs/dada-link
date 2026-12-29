@@ -1,7 +1,17 @@
 package org.recitelabs.dadalink.feature.home
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,11 +21,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,6 +50,7 @@ import org.recitelabs.dadalink.core.designsystem.component.CircleIconButton
 import org.recitelabs.dadalink.core.designsystem.component.ContactAvatar
 import org.recitelabs.dadalink.core.designsystem.component.DadaAvatar
 import org.recitelabs.dadalink.core.designsystem.component.DadaButton
+import org.recitelabs.dadalink.core.designsystem.component.DadaButtonStyle
 import org.recitelabs.dadalink.core.designsystem.component.DadaCard
 import org.recitelabs.dadalink.core.designsystem.component.DadaConversationRow
 import org.recitelabs.dadalink.core.designsystem.component.DadaShortcut
@@ -134,9 +147,13 @@ private fun Header(nickname: String?) {
 private fun CheckInCard(contact: TrustedContact?, lastCheckIn: Instant?, now: Instant, onCheckIn: () -> Unit, onAddContact: () -> Unit) {
     val colors = DadaTheme.colors
     val type = DadaTheme.typography
+    val days = lastCheckIn?.let { daysSince(it, now) }
+    // Done for today: the card turns green and the button steps back.
+    val done = contact != null && days != null && days <= 0
+    val container by animateColorAsState(if (done) colors.safeTint else colors.tint, tween(350), label = "checkIn")
     DadaCard(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        containerColor = colors.tint,
+        containerColor = container,
         shape = DadaTheme.shapes.cardLarge,
         contentPadding = 20.dp,
     ) {
@@ -148,38 +165,69 @@ private fun CheckInCard(contact: TrustedContact?, lastCheckIn: Instant?, now: In
                         Text(stringResource(R.string.home_add_contact), style = type.title, color = colors.ink)
                         Text(stringResource(R.string.home_add_contact_body), style = type.bodySmall, color = colors.muted)
                     }
-                    lastCheckIn == null -> Text(stringResource(R.string.home_contact_never, contact.name), style = type.title, color = colors.ink)
+                    days == null -> Text(stringResource(R.string.home_contact_never, contact.name), style = type.title, color = colors.ink)
                     else -> {
                         Text(stringResource(R.string.home_contact_last, contact.name), style = type.bodySmall, color = colors.muted)
-                        Text(checkInDay(lastCheckIn, now), style = type.headline, color = colors.ink)
+                        Text(checkInDay(days), style = type.headline, color = if (done) colors.safeDeep else colors.ink)
                     }
                 }
             }
             if (contact != null) {
-                ContactAvatar(contact.name, size = 60.dp)
+                Box {
+                    ContactAvatar(contact.name, size = 60.dp)
+                    DoneBadge(done, Modifier.align(Alignment.BottomEnd))
+                }
             } else {
                 IconBadge(DadaIcons.Person, containerColor = colors.ground, size = 60.dp)
             }
         }
         DadaButton(
-            text = stringResource(if (contact == null) R.string.home_add_contact_action else R.string.home_check_in),
+            text = stringResource(
+                when {
+                    contact == null -> R.string.home_add_contact_action
+                    done -> R.string.home_check_in_again
+                    else -> R.string.home_check_in
+                },
+            ),
             onClick = if (contact == null) onAddContact else onCheckIn,
-            leadingIcon = if (contact == null) DadaIcons.Add else DadaIcons.Check,
+            style = if (done) DadaButtonStyle.Plain else DadaButtonStyle.Primary,
+            leadingIcon = when {
+                contact == null -> DadaIcons.Add
+                done -> null
+                else -> DadaIcons.Check
+            },
             modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
         )
     }
 }
 
+/** The tick on the contact's picture. It pops in when she comes back from the message app. */
+@Composable
+private fun DoneBadge(visible: Boolean, modifier: Modifier = Modifier) {
+    val colors = DadaTheme.colors
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = scaleIn(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
+        exit = scaleOut() + fadeOut(),
+    ) {
+        Box(Modifier.size(26.dp).background(colors.safeTint, CircleShape).padding(3.dp).background(colors.safe, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(DadaIcons.Check, contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(14.dp))
+        }
+    }
+}
+
+private fun daysSince(time: Instant, now: Instant): Int {
+    val zone = ZoneId.systemDefault()
+    return ChronoUnit.DAYS.between(time.atZone(zone).toLocalDate(), now.atZone(zone).toLocalDate()).toInt()
+}
+
 /** Our own words, because Android has no Afaan Oromo relative dates and would show English. */
 @Composable
-private fun checkInDay(time: Instant, now: Instant): String {
-    val zone = ZoneId.systemDefault()
-    val days = ChronoUnit.DAYS.between(time.atZone(zone).toLocalDate(), now.atZone(zone).toLocalDate()).toInt()
-    return when {
-        days <= 0 -> stringResource(R.string.home_today)
-        days == 1 -> stringResource(R.string.home_yesterday)
-        else -> stringResource(R.string.home_days_ago, days)
-    }
+private fun checkInDay(days: Int): String = when {
+    days <= 0 -> stringResource(R.string.home_today)
+    days == 1 -> stringResource(R.string.home_yesterday)
+    else -> stringResource(R.string.home_days_ago, days)
 }
 
 @Composable
@@ -250,14 +298,18 @@ private fun NumberRow(
     val subtitle = when {
         phone == null -> stringResource(CoreUiR.string.core_ui_number_pending)
         urgent && contact.verified -> listOfNotNull(phone, contact.hours?.takeIf { it == ALWAYS_OPEN }).joinToString(" · ")
-        contact.verified -> phone
-        else -> phone + " · " + stringResource(CoreUiR.string.core_ui_unverified)
+        else -> phone
     }
     DadaConversationRow(
         title = title,
         subtitle = subtitle,
         onClick = onOpenHelp,
         leading = { RowIcon(icon, urgent) },
+        below = {
+            if (phone != null && !contact.verified) {
+                Text(stringResource(CoreUiR.string.core_ui_unverified), style = DadaTheme.typography.caption, color = DadaTheme.colors.onAvatar)
+            }
+        },
         trailing = phone?.let {
             {
                 CallButton(stringResource(R.string.home_call, it), onClick = { onCall(it) })

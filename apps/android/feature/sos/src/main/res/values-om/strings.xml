@@ -38,4 +38,6 @@
     <string name="sos_location_and_time">Bakka itti argamtuu fi yeroo</string>
     <string name="sos_channel_telegram">Telegram</string>
     <string name="sos_sms_note">Appiin SMS kee ni banama, ergi tuqi. Interneetii malee hojjeta.</string>
+    <string name="sos_keep_holding">Qabadhuu turi…</string>
+    <string name="sos_released_body">Hanga geengoon guututti qabadhu.</string>
 </resources>

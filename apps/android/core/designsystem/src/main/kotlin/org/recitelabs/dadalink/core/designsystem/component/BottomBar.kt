@@ -1,5 +1,9 @@
 package org.recitelabs.dadalink.core.designsystem.component
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,10 +21,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -77,7 +85,8 @@ fun DadaBottomBar(
 @Composable
 private fun BottomItem(item: BottomBarItem, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val colors = DadaTheme.colors
-    val color = if (selected) colors.primary else colors.muted
+    val color by animateColorAsState(if (selected) colors.primary else colors.muted, label = "tab")
+    val indicator by animateFloatAsState(if (selected) 1f else 0f, spring(stiffness = Spring.StiffnessMedium), label = "tabIndicator")
     Column(
         modifier = modifier
             .clip(DadaTheme.shapes.card)
@@ -89,7 +98,11 @@ private fun BottomItem(item: BottomBarItem, selected: Boolean, modifier: Modifie
         Box(
             modifier = Modifier
                 .size(width = 56.dp, height = 32.dp)
-                .background(if (selected) colors.tint else Color.Transparent, DadaTheme.shapes.pill),
+                // Grows out from the icon instead of switching on.
+                .drawBehind {
+                    val width = size.width * (0.5f + 0.5f * indicator)
+                    drawRoundRect(colors.tint, Offset((size.width - width) / 2, 0f), Size(width, size.height), CornerRadius(size.height / 2), alpha = indicator)
+                },
             contentAlignment = Alignment.Center,
         ) {
             Icon(if (selected) item.selectedIcon else item.icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))

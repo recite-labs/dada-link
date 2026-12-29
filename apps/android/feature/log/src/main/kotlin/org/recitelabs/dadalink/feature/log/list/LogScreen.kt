@@ -298,7 +298,7 @@ private fun Fact(label: String, value: String) {
 private fun Double.plain() = toString().removeSuffix(".0")
 
 
-private fun Long.formatted(): String = NumberFormat.getIntegerInstance().format(this)
+internal fun Long.formatted(): String = NumberFormat.getIntegerInstance().format(this)
 
 @PhonePreviews
 @Composable

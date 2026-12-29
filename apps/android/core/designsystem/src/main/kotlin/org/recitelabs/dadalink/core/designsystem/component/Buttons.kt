@@ -1,5 +1,6 @@
 package org.recitelabs.dadalink.core.designsystem.component
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -53,9 +55,11 @@ fun DadaButton(
         DadaButtonStyle.Safe -> colors.safe to colors.onPrimary
         DadaButtonStyle.Dark -> colors.ink to colors.ground
     }
+    val interaction = remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
-        modifier = modifier.defaultMinSize(minHeight = ButtonHeight),
+        interactionSource = interaction,
+        modifier = modifier.pressScale(interaction).defaultMinSize(minHeight = ButtonHeight),
         enabled = enabled,
         shape = DadaTheme.shapes.pill,
         contentPadding = ButtonPadding,

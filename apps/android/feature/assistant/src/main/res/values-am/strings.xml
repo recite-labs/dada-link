@@ -24,4 +24,8 @@
     <string name="assistant_next">ቀጥሎ ጠይቂ</string>
     <string name="assistant_call_embassy">ኤምባሲ ደውዪ</string>
     <string name="assistant_add_to_log">መዝገብ ጨምሪ</string>
+    <string name="assistant_examples">ለምሳሌ ይህን ጠይቂ</string>
+    <string name="assistant_example_passport">አሠሪዬ ፓስፖርቴን ወሰደብኝ</string>
+    <string name="assistant_example_salary">ደሞዜ አልተከፈለኝም</string>
+    <string name="assistant_example_lonely">በጣም ብቸኝነት ይሰማኛል</string>
 </resources>

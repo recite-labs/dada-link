@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,11 +32,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
@@ -57,13 +62,13 @@ import org.recitelabs.dadalink.core.model.SosChannelResult
 import org.recitelabs.dadalink.core.model.TrustedContact
 import org.recitelabs.dadalink.core.ui.HideButton
 import org.recitelabs.dadalink.core.ui.PhonePreviews
+import org.recitelabs.dadalink.core.ui.R as CoreUiR
 import org.recitelabs.dadalink.core.ui.SecureScreen
 import org.recitelabs.dadalink.core.ui.composeSms
 import org.recitelabs.dadalink.core.ui.dial
 import org.recitelabs.dadalink.core.ui.shareText
 import org.recitelabs.dadalink.feature.sos.navigation.SosSentRoute
 import org.recitelabs.dadalink.feature.sos.navigation.toArg
-import org.recitelabs.dadalink.core.ui.R as CoreUiR
 
 private val SOS_PERMISSIONS = arrayOf(
     Manifest.permission.ACCESS_FINE_LOCATION,
@@ -154,6 +159,7 @@ fun SosScreen(
 ) {
     val colors = DadaTheme.colors
     val sending = state.phase == SosPhase.Sending
+    var hold by remember { mutableStateOf(HoldState.Idle) }
     SecureScreen()
     Column(modifier.fillMaxSize().background(colors.ground).statusBarsPadding().navigationBarsPadding()) {
         Row(
@@ -177,14 +183,24 @@ fun SosScreen(
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        stringResource(if (sending) R.string.sos_sending else R.string.sos_hold_title),
+                    SteadyText(
+                        texts = listOf(R.string.sos_hold_title, R.string.sos_keep_holding, R.string.sos_status_failed, R.string.sos_sending),
+                        shown = when {
+                            sending -> R.string.sos_sending
+                            hold == HoldState.Holding -> R.string.sos_keep_holding
+                            hold == HoldState.Released -> R.string.sos_status_failed
+                            else -> R.string.sos_hold_title
+                        },
                         style = DadaTheme.typography.headline,
-                        color = if (sending) colors.sosDeep else colors.ink,
-                        textAlign = TextAlign.Center,
+                        color = if (sending || hold != HoldState.Idle) colors.sosDeep else colors.ink,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
                     )
-                    Text(stringResource(R.string.sos_hold_body), style = DadaTheme.typography.body, color = colors.muted, textAlign = TextAlign.Center)
+                    SteadyText(
+                        texts = listOf(R.string.sos_hold_body, R.string.sos_released_body),
+                        shown = if (hold == HoldState.Released) R.string.sos_released_body else R.string.sos_hold_body,
+                        style = DadaTheme.typography.body,
+                        color = colors.muted,
+                    )
                     HoldToSendButton(
                         label = if (sending) "…" else "SOS",
                         accessibilityLabel = stringResource(R.string.sos_hold_button),
@@ -192,6 +208,7 @@ fun SosScreen(
                         onComplete = onHoldComplete,
                         modifier = Modifier.padding(vertical = 20.dp),
                         size = buttonSize,
+                        onHoldState = { hold = it },
                     )
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -231,6 +248,17 @@ fun SosScreen(
                 }
             },
         )
+    }
+}
+
+/** One of several [texts], in the space of the longest, so the button below never moves under her finger. */
+@Composable
+private fun SteadyText(texts: List<Int>, shown: Int, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+    Box(contentAlignment = Alignment.TopCenter) {
+        texts.forEach {
+            Text(stringResource(it), style = style, textAlign = TextAlign.Center, modifier = Modifier.alpha(0f).clearAndSetSemantics {})
+        }
+        Text(stringResource(shown), style = style, color = color, textAlign = TextAlign.Center, modifier = modifier)
     }
 }
 

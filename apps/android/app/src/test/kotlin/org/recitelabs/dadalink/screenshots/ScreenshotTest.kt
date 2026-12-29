@@ -19,7 +19,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -175,6 +177,11 @@ class ScreenshotTest {
 
     @Test fun homeFirstRun() = snap("01b_home_no_contact") { Home(HomeUiState()) }
 
+    /** She has checked in today: the card is done and the button steps back. */
+    @Test fun homeCheckedIn() = snap("01d_home_checked_in") { Home(homeState.copy(lastCheckIn = now)) }
+
+    @Test fun askStart() = snap("02b_ask_start") { AskScreen(AskUiState(), {}, {}, {}, {}) }
+
     @Test fun ask() = snap("02_ask_dada") {
         AskScreen(
             AskUiState(
@@ -256,6 +263,21 @@ class ScreenshotTest {
         SosScreen(SosUiState(nickname = "Meron", contact = TestData.almaz.copy(telegram = null), embassyNumber = "+966114823919"), hasPermissions = true, {}, {}, {}, {}, {})
     }
 
+    /** Two seconds into the hold. */
+    @Test fun sosHolding() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            DadaTheme {
+                SosScreen(SosUiState(nickname = "Meron", contact = TestData.almaz.copy(telegram = null), embassyNumber = "+966114823919"), hasPermissions = true, {}, {}, {}, {}, {})
+            }
+        }
+        compose.mainClock.advanceTimeByFrame()
+        compose.onNodeWithContentDescription("Press and hold", substring = true).performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(1_900)
+        val dir = File(System.getProperty("user.dir"), "../docs/screenshots").canonicalFile
+        compose.onRoot().captureRoboImage(File(dir, "04d_sos_holding.png").path)
+    }
+
     @Test fun sosAmharic() = qualified("+am") {
         snap("04_sos_am", Script.Ethiopic) {
             SosScreen(SosUiState(nickname = "ሜሮን", contact = almazAm, embassyNumber = "+966114823919"), hasPermissions = true, {}, {}, {}, {}, {})
@@ -290,8 +312,8 @@ class ScreenshotTest {
     @Test fun logEntry() = snap("06b_log_entry") { Box(Modifier.background(DadaTheme.colors.ground).padding(top = 20.dp)) { EntryDetails(entries[3], {}) } }
 
     @Composable
-    private fun AddWage() = AddLogEntryScreen(
-        AddLogEntryUiState(date = LocalDate.of(2026, 10, 31), expected = "1000", received = "", currency = "SAR", invalid = setOf(EntryField.RECEIVED)),
+    private fun AddWage(expected: String = "1000", received: String = "400", invalid: Set<EntryField> = emptySet()) = AddLogEntryScreen(
+        AddLogEntryUiState(date = LocalDate.of(2026, 10, 31), expected = expected, received = received, currency = "SAR", invalid = invalid),
         {}, {}, {}, today = LocalDate.of(2026, 10, 31),
     )
 
@@ -393,6 +415,10 @@ class ScreenshotTest {
             "09_entry" to { Box(Modifier.background(DadaTheme.colors.ground).padding(top = 20.dp)) { EntryDetails(entries[1], {}) } },
             "10_entry_wage" to { Box(Modifier.background(DadaTheme.colors.ground).padding(top = 20.dp)) { EntryDetails(entries[3], {}) } },
             "11_add_wage" to { AddWage() },
+            "11b_add_wage_error" to { AddWage(expected = "", received = "", invalid = setOf(EntryField.EXPECTED)) },
+            "11c_add_wage_paid" to { AddWage(received = "1000") },
+            "11d_add_wage_long" to { AddWage(expected = "89500000", received = "4000000") },
+            "11e_add_incident" to { AddLogEntryScreen(AddLogEntryUiState(kind = EntryKind.INCIDENT, date = LocalDate.of(2026, 10, 30)), {}, {}, {}, today = LocalDate.of(2026, 10, 31)) },
             "12_add_hours" to { AddLogEntryScreen(AddLogEntryUiState(kind = EntryKind.HOURS, date = LocalDate.of(2026, 10, 12), hours = "16"), {}, {}, {}, today = LocalDate.of(2026, 10, 31)) },
             "13_agency_found" to { AgencyCheckScreen(AgencyCheckUiState(query = "Selam", result = AgencyCheckResult.Found(TestData.licensedAgency)), {}, {}, {}, {}) },
             "14_agency_suspended" to {
@@ -410,6 +436,9 @@ class ScreenshotTest {
             "22_pin_wrong" to { PinUnlockScreen(PinUnlockUiState(isWrong = true), {}, {}) },
             "23_pin_wait" to { PinUnlockScreen(PinUnlockUiState(lockoutSeconds = 30), {}, {}) },
             "24_home" to { Home(homeState.copy(directory = helpGroups)) },
+            "25_home_checked_in" to { Home(homeState.copy(lastCheckIn = now)) },
+            "26_ask_start" to { AskScreen(AskUiState(), {}, {}, {}, {}) },
+            "27_ask_typing" to { AskScreen(AskUiState(messages = listOf(ChatMessage("1", ChatRole.USER, "?"), ChatMessage("2", ChatRole.ASSISTANT, "", isStreaming = true)), isAnswering = true), {}, {}, {}, {}) },
         )
         var current by mutableIntStateOf(0)
         compose.setContent { key(current) { DadaTheme(script = script) { screens[current].second() } } }

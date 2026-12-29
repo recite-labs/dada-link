@@ -38,4 +38,6 @@
     <string name="sos_location_and_time">ያለሽበት ቦታ እና ሰዓቱ</string>
     <string name="sos_channel_telegram">ቴሌግራም</string>
     <string name="sos_sms_note">የመልዕክት መተግበሪያሽ ይከፈታል፣ ላክን ተጫኚ። ያለ ኢንተርኔት ይሠራል።</string>
+    <string name="sos_keep_holding">ተጭነሽ ቆዪ…</string>
+    <string name="sos_released_body">ክቡ እስኪሞላ ተጭነሽ ያዢ።</string>
 </resources>

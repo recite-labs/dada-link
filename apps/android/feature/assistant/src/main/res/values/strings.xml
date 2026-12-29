@@ -24,4 +24,8 @@
     <string name="assistant_next">Ask next</string>
     <string name="assistant_call_embassy">Call embassy</string>
     <string name="assistant_add_to_log">Add to log</string>
+    <string name="assistant_examples">You can ask, for example</string>
+    <string name="assistant_example_passport">My employer took my passport</string>
+    <string name="assistant_example_salary">My salary was not paid</string>
+    <string name="assistant_example_lonely">I feel very lonely</string>
 </resources>
