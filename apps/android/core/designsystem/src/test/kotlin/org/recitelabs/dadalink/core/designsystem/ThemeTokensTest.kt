@@ -1,6 +1,7 @@
 package org.recitelabs.dadalink.core.designsystem
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
 import org.junit.Assert.assertEquals
@@ -29,6 +30,15 @@ class ThemeTokensTest {
             assertEquals("#F2A93B", hex(accent))
             assertEquals("#D7263D", hex(sos))
             assertEquals("#2E7D5B", hex(safe))
+        }
+    }
+
+    @Test fun `text on soft status colours is readable`() {
+        with(LightDadaColors) {
+            listOf(sosDeep to sosTint, safeDeep to safeTint, onAvatar to avatar, muted to tint, muted to surface, primary to tint).forEach { (text, ground) ->
+                val ratio = (ground.luminance() + 0.05f) / (text.luminance() + 0.05f)
+                assertTrue("${hex(text)} on ${hex(ground)}: $ratio", ratio >= 4.5f)
+            }
         }
     }
 

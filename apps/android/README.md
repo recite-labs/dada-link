@@ -18,10 +18,10 @@ app ─┬─ feature:* ──── core:domain ── core:model
 ./gradlew test lint assembleDebug
 ```
 
-| Gradle property | Default | Meaning |
-|---|---|---|
-| `dadalink.apiBaseUrl` | `https://dadalink.recitelabs.com` | API origin (same origin as the web app). |
-| `dadalink.useFakeBackend` | `false` | `true` = in-process fakes: canned assistant, relay reports failure, bundled content only, no sync. |
+| Gradle property           | Default                           | Meaning                                                                                            |
+| ------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `dadalink.apiBaseUrl`     | `https://dadalink.recitelabs.com` | API origin (same origin as the web app).                                                           |
+| `dadalink.useFakeBackend` | `false`                           | `true` = in-process fakes: canned assistant, relay reports failure, bundled content only, no sync. |
 
 Local server (`apps/server-node`) from the emulator:
 

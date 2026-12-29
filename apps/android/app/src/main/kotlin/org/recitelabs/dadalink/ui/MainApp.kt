@@ -36,6 +36,8 @@ import org.recitelabs.dadalink.feature.journey.navigation.journeyScreens
 import org.recitelabs.dadalink.feature.journey.navigation.navigateToArticle
 import org.recitelabs.dadalink.feature.journey.navigation.navigateToArticles
 import org.recitelabs.dadalink.feature.log.navigation.logScreens
+import org.recitelabs.dadalink.feature.log.add.EntryKind
+import org.recitelabs.dadalink.feature.log.navigation.navigateToAddLogEntry
 import org.recitelabs.dadalink.feature.log.navigation.navigateToLog
 import org.recitelabs.dadalink.feature.onboarding.navigation.navigateToSafetySettings
 import org.recitelabs.dadalink.feature.onboarding.navigation.safetySettingsScreen
@@ -54,10 +56,10 @@ fun MainApp() {
     val currentTab = entry?.destination?.tab()
 
     val items = listOf(
-        BottomBarItem(Tab.HOME.name, stringResource(R.string.nav_home), DadaIcons.Home),
-        BottomBarItem(Tab.ASK.name, stringResource(R.string.nav_ask), DadaIcons.Ask),
-        BottomBarItem(Tab.HELP.name, stringResource(R.string.nav_help), DadaIcons.Help),
-        BottomBarItem(Tab.MORE.name, stringResource(R.string.nav_more), DadaIcons.More),
+        BottomBarItem(Tab.HOME.name, stringResource(R.string.nav_home), DadaIcons.HomeOutline, DadaIcons.Home),
+        BottomBarItem(Tab.ASK.name, stringResource(R.string.nav_ask), DadaIcons.AskOutline),
+        BottomBarItem(Tab.HELP.name, stringResource(R.string.nav_help), DadaIcons.CallOutline, DadaIcons.Call),
+        BottomBarItem(Tab.MORE.name, stringResource(R.string.nav_more), DadaIcons.Menu),
     )
 
     Scaffold(
@@ -80,18 +82,27 @@ fun MainApp() {
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
             homeScreen(
-                onAsk = { question, voice -> navController.navigateToAsk(question, voice) },
+                onAsk = { question, voice ->
+                    // Without a new question, return to the conversation she already has open.
+                    if (question == null && !voice) navController.navigateToTab(Tab.ASK) else navController.navigateToAsk(question, voice)
+                },
                 onOpen = { target ->
                     when (target) {
                         HomeTarget.HELP -> navController.navigateToTab(Tab.HELP)
                         HomeTarget.LOG -> navController.navigateToLog()
+                        HomeTarget.ADD_WAGE -> navController.navigateToAddLogEntry(EntryKind.WAGE)
+                        HomeTarget.ADD_HOURS -> navController.navigateToAddLogEntry(EntryKind.HOURS)
                         HomeTarget.HEALTH -> navController.navigate(HealthRoute)
                         HomeTarget.RIGHTS -> navController.navigateToArticles(ArticleCategory.RIGHTS)
                         HomeTarget.SETTINGS -> navController.navigateToSafetySettings()
                     }
                 },
             )
-            askScreen(onBack = null, onSos = navController::navigateToSos)
+            askScreen(
+                onBack = navController::leaveAsk,
+                onSos = navController::navigateToSos,
+                onAddToLog = { navController.navigateToAddLogEntry(EntryKind.INCIDENT) },
+            )
             helpScreen()
             sosScreens(
                 navController,
@@ -124,12 +135,17 @@ fun MainApp() {
     }
 }
 
+/** Ask is a full-screen chat with its own SOS and Hide, so it has no bottom bar (null here). */
 private fun NavDestination.tab(): Tab? = when {
     hasRoute(HomeRoute::class) -> Tab.HOME
-    hasRoute(AskRoute::class) -> Tab.ASK
     hasRoute(HelpRoute::class) -> Tab.HELP
     hasRoute(MoreRoute::class) -> Tab.MORE
     else -> null
+}
+
+/** Leaving for Home keeps the conversation in memory until the app is hidden or closed; otherwise plain back. */
+private fun NavController.leaveAsk() {
+    if (previousBackStackEntry?.destination?.hasRoute(HomeRoute::class) == true) navigateToTab(Tab.HOME) else popBackStack()
 }
 
 private fun NavController.navigateToTab(tab: Tab) {

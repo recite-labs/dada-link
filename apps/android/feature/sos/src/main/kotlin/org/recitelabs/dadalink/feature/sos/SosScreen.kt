@@ -5,18 +5,23 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,32 +32,43 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.recitelabs.dadalink.core.designsystem.component.CircleIconButton
+import org.recitelabs.dadalink.core.designsystem.component.ContactAvatar
 import org.recitelabs.dadalink.core.designsystem.component.DadaButton
+import org.recitelabs.dadalink.core.designsystem.component.DadaButtonPair
 import org.recitelabs.dadalink.core.designsystem.component.DadaButtonStyle
 import org.recitelabs.dadalink.core.designsystem.component.DadaCard
-import org.recitelabs.dadalink.core.designsystem.component.DadaOutlinedButton
 import org.recitelabs.dadalink.core.designsystem.icon.DadaIcons
 import org.recitelabs.dadalink.core.designsystem.theme.DadaTheme
 import org.recitelabs.dadalink.core.domain.safety.SosMessageLabels
 import org.recitelabs.dadalink.core.model.SosChannel
 import org.recitelabs.dadalink.core.model.SosChannelResult
 import org.recitelabs.dadalink.core.model.TrustedContact
-import org.recitelabs.dadalink.core.ui.DadaScreen
+import org.recitelabs.dadalink.core.ui.HideButton
 import org.recitelabs.dadalink.core.ui.PhonePreviews
+import org.recitelabs.dadalink.core.ui.R as CoreUiR
+import org.recitelabs.dadalink.core.ui.SecureScreen
 import org.recitelabs.dadalink.core.ui.composeSms
 import org.recitelabs.dadalink.core.ui.dial
 import org.recitelabs.dadalink.core.ui.shareText
 import org.recitelabs.dadalink.feature.sos.navigation.SosSentRoute
 import org.recitelabs.dadalink.feature.sos.navigation.toArg
-import org.recitelabs.dadalink.core.ui.R as CoreUiR
 
 private val SOS_PERMISSIONS = arrayOf(
     Manifest.permission.ACCESS_FINE_LOCATION,
@@ -142,74 +158,133 @@ fun SosScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = DadaTheme.colors
-    DadaScreen(title = stringResource(R.string.sos_title), onBack = onBack, modifier = modifier, secure = true) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = DadaTheme.spacing.screen),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Text(stringResource(R.string.sos_hold_title), style = DadaTheme.typography.headline, color = colors.ink, textAlign = TextAlign.Center)
-            Text(stringResource(R.string.sos_hold_body), style = DadaTheme.typography.body, color = colors.muted, textAlign = TextAlign.Center)
-            val sending = state.phase == SosPhase.Sending
-            HoldToSendButton(
-                label = if (sending) "…" else "SOS",
-                accessibilityLabel = stringResource(R.string.sos_hold_button),
-                enabled = state.contact != null && !sending,
-                onComplete = onHoldComplete,
-                modifier = Modifier.padding(vertical = 8.dp),
-            )
-            if (sending) Text(stringResource(R.string.sos_sending), style = DadaTheme.typography.label, color = colors.sos)
-
-            val contact = state.contact
-            if (contact == null) {
-                NoContactCard(onAddContact)
-            } else {
-                if (!hasPermissions) PermissionCard(onRequestPermissions)
-                WhatWillBeSent(contact)
-            }
-        }
+    val sending = state.phase == SosPhase.Sending
+    var hold by remember { mutableStateOf(HoldState.Idle) }
+    SecureScreen()
+    Column(modifier.fillMaxSize().background(colors.ground).statusBarsPadding().navigationBarsPadding()) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(DadaTheme.spacing.screen),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 14.dp, end = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            DadaButton(
-                text = stringResource(R.string.sos_call_emergency, state.emergencyNumber),
-                onClick = { onCall(state.emergencyNumber) },
-                style = DadaButtonStyle.Danger,
-                leadingIcon = DadaIcons.Call,
-                modifier = Modifier.weight(1f),
-            )
-            state.embassyNumber?.let { embassy ->
-                DadaOutlinedButton(text = stringResource(R.string.sos_call_embassy), onClick = { onCall(embassy) }, modifier = Modifier.weight(1f))
+            CircleIconButton(DadaIcons.Close, stringResource(R.string.sos_close), onBack)
+            HideButton()
+        }
+        BoxWithConstraints(Modifier.weight(1f)) {
+            // As large as the phone allows, so it can be found without looking.
+            val buttonSize = min(maxWidth - 60.dp, maxHeight - if (hasPermissions) RoomAroundButton else RoomWithPermission).coerceIn(200.dp, 300.dp)
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .fillMaxWidth()
+                    .heightIn(min = maxHeight)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SteadyText(
+                        texts = listOf(R.string.sos_hold_title, R.string.sos_keep_holding, R.string.sos_status_failed, R.string.sos_sending),
+                        shown = when {
+                            sending -> R.string.sos_sending
+                            hold == HoldState.Holding -> R.string.sos_keep_holding
+                            hold == HoldState.Released -> R.string.sos_status_failed
+                            else -> R.string.sos_hold_title
+                        },
+                        style = DadaTheme.typography.headline,
+                        color = if (sending || hold != HoldState.Idle) colors.sosDeep else colors.ink,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+                    )
+                    SteadyText(
+                        texts = listOf(R.string.sos_hold_body, R.string.sos_released_body),
+                        shown = if (hold == HoldState.Released) R.string.sos_released_body else R.string.sos_hold_body,
+                        style = DadaTheme.typography.body,
+                        color = colors.muted,
+                    )
+                    HoldToSendButton(
+                        label = if (sending) "…" else "SOS",
+                        accessibilityLabel = stringResource(R.string.sos_hold_button),
+                        enabled = state.contact != null && !sending,
+                        onComplete = onHoldComplete,
+                        modifier = Modifier.padding(vertical = 20.dp),
+                        size = buttonSize,
+                        onHoldState = { hold = it },
+                    )
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val contact = state.contact
+                    if (contact == null) {
+                        NoContactCard(onAddContact)
+                    } else {
+                        if (!hasPermissions) PermissionCard(onRequestPermissions)
+                        Recipient(contact, sendsLocation = hasPermissions)
+                    }
+                }
             }
         }
+        val embassy = state.embassyNumber
+        DadaButtonPair(
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+            first = {
+                DadaButton(
+                    text = stringResource(R.string.sos_call_emergency, state.emergencyNumber),
+                    onClick = { onCall(state.emergencyNumber) },
+                    style = DadaButtonStyle.DangerSoft,
+                    leadingIcon = DadaIcons.Call,
+                    modifier = it,
+                )
+            },
+            second = if (embassy == null) {
+                null
+            } else {
+                {
+                    DadaButton(
+                        text = stringResource(R.string.sos_call_embassy),
+                        onClick = { onCall(embassy) },
+                        style = DadaButtonStyle.Secondary,
+                        leadingIcon = DadaIcons.Call,
+                        modifier = it,
+                    )
+                }
+            },
+        )
     }
 }
 
+/** One of several [texts], in the space of the longest, so the button below never moves under her finger. */
 @Composable
-private fun WhatWillBeSent(contact: TrustedContact) {
-    DadaCard(modifier = Modifier.fillMaxWidth(), shape = DadaTheme.shapes.cardLarge) {
-        Text(stringResource(R.string.sos_what_sent), style = DadaTheme.typography.titleSmall, color = DadaTheme.colors.ink)
-        Spacer(Modifier.height(8.dp))
-        Line(DadaIcons.Person, stringResource(R.string.sos_to, contact.name, contact.relation.ifBlank { "—" }))
-        contact.phone?.let { Line(DadaIcons.Sms, stringResource(R.string.sos_by_sms, it)) }
-        contact.telegram?.let { Line(DadaIcons.Send, stringResource(R.string.sos_by_telegram, it)) }
-        Line(DadaIcons.Location, stringResource(R.string.sos_your_location))
-        Line(DadaIcons.Hours, stringResource(R.string.sos_time))
+private fun SteadyText(texts: List<Int>, shown: Int, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+    Box(contentAlignment = Alignment.TopCenter) {
+        texts.forEach {
+            Text(stringResource(it), style = style, textAlign = TextAlign.Center, modifier = Modifier.alpha(0f).clearAndSetSemantics {})
+        }
+        Text(stringResource(shown), style = style, color = color, textAlign = TextAlign.Center, modifier = modifier)
     }
 }
 
+/** Title, hint, recipient card and gaps: what must stay visible next to the button. */
+private val RoomAroundButton = 330.dp
+private val RoomWithPermission = 460.dp
+
+/** Who gets the alert, what is in it and which app sends it. */
 @Composable
-private fun Line(icon: ImageVector, text: String) {
-    Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Icon(icon, contentDescription = null, tint = DadaTheme.colors.primary, modifier = Modifier.size(20.dp))
-        Text(text, style = DadaTheme.typography.bodySmall, color = DadaTheme.colors.ink)
+private fun Recipient(contact: TrustedContact, sendsLocation: Boolean) {
+    val colors = DadaTheme.colors
+    val type = DadaTheme.typography
+    val bySms = contact.phone != null
+    DadaCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), contentPadding = 18.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            ContactAvatar(contact.name)
+            Column(Modifier.weight(1f)) {
+                Text(contact.name, style = type.rowTitle, color = colors.ink)
+                Text(stringResource(if (sendsLocation) R.string.sos_location_and_time else R.string.sos_time), style = type.bodySmall, color = colors.muted)
+            }
+            Text(stringResource(if (bySms) R.string.sos_channel_sms else R.string.sos_channel_telegram), style = type.label, color = colors.primary)
+        }
+        Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (bySms) Text(stringResource(R.string.sos_sms_note), style = type.bodySmall, color = colors.ink)
+            contact.telegram?.let { Text(stringResource(R.string.sos_by_telegram, it), style = type.bodySmall, color = colors.ink) }
+        }
     }
 }
 
@@ -217,10 +292,13 @@ private fun Line(icon: ImageVector, text: String) {
 private fun PermissionCard(onAllow: () -> Unit) {
     val colors = DadaTheme.colors
     DadaCard(modifier = Modifier.fillMaxWidth(), containerColor = colors.accentTint, border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.4f))) {
-        Text(stringResource(R.string.sos_permission_title), style = DadaTheme.typography.titleSmall, color = colors.ink)
-        Text(stringResource(R.string.sos_permission_body), style = DadaTheme.typography.bodySmall, color = colors.muted)
-        Spacer(Modifier.height(8.dp))
-        DadaButton(text = stringResource(R.string.sos_permission_allow), onClick = onAllow, style = DadaButtonStyle.Dark)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.sos_permission_title), style = DadaTheme.typography.titleSmall, color = colors.ink)
+                Text(stringResource(R.string.sos_permission_body), style = DadaTheme.typography.caption, color = colors.muted)
+            }
+            DadaButton(text = stringResource(R.string.sos_permission_allow), onClick = onAllow, style = DadaButtonStyle.Dark)
+        }
     }
 }
 

@@ -7,18 +7,21 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.rounded.Backspace
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.recitelabs.dadalink.core.designsystem.icon.DadaIcons
 import org.recitelabs.dadalink.core.designsystem.theme.DadaTheme
@@ -50,45 +53,50 @@ fun PinDots(filled: Int, length: Int, modifier: Modifier = Modifier, isError: Bo
     }
 }
 
-/** 3x4 numeric keypad with large (≥64dp) keys. */
+/** 3x4 numeric keypad with round keys, like the phone's own lock screen. */
 @Composable
 fun NumberPad(
     onDigit: (Char) -> Unit,
     onDelete: () -> Unit,
     deleteContentDescription: String,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
-    val rows = listOf("123", "456", "789")
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        rows.forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                row.forEach { digit -> PadKey(Modifier.weight(1f), onClick = { onDigit(digit) }) { KeyText(digit.toString()) } }
+    Column(modifier = modifier.alpha(if (enabled) 1f else 0.4f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        listOf("123", "456", "789").forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(KeyGap)) {
+                row.forEach { digit -> PadKey(enabled, onClick = { onDigit(digit) }) { KeyText(digit.toString()) } }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Spacer(Modifier.weight(1f))
-            PadKey(Modifier.weight(1f), onClick = { onDigit('0') }) { KeyText("0") }
-            PadKey(Modifier.weight(1f), onClick = onDelete, contentDescription = deleteContentDescription) {
+        Row(horizontalArrangement = Arrangement.spacedBy(KeyGap)) {
+            Spacer(Modifier.size(KeySize))
+            PadKey(enabled, onClick = { onDigit('0') }) { KeyText("0") }
+            PadKey(enabled, onClick = onDelete, contentDescription = deleteContentDescription, color = Color.Transparent) {
                 Icon(DadaIcons.Backspace, contentDescription = null, tint = DadaTheme.colors.ink)
             }
         }
     }
 }
 
+private val KeySize = 74.dp
+private val KeyGap = 22.dp
+
 @Composable
 private fun PadKey(
-    modifier: Modifier,
+    enabled: Boolean,
     onClick: () -> Unit,
     contentDescription: String? = null,
+    color: Color = DadaTheme.colors.surface,
     content: @Composable () -> Unit,
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier
-            .aspectRatio(1.6f)
+        enabled = enabled,
+        modifier = Modifier
+            .size(KeySize)
             .then(if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier),
-        shape = DadaTheme.shapes.card,
-        color = DadaTheme.colors.surface,
+        shape = CircleShape,
+        color = color,
     ) {
         Box(contentAlignment = Alignment.Center) { content() }
     }
@@ -96,5 +104,7 @@ private fun PadKey(
 
 @Composable
 private fun KeyText(text: String) {
-    Text(text = text, style = DadaTheme.typography.headline, color = DadaTheme.colors.ink)
+    // Sized from the key, not the font scale, so large text never spills out of it.
+    val fontSize = with(LocalDensity.current) { 28.dp.toSp() }
+    Text(text = text, style = DadaTheme.typography.headline, fontSize = fontSize, fontWeight = FontWeight.SemiBold, color = DadaTheme.colors.ink)
 }

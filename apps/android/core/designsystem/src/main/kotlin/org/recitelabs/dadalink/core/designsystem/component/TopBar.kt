@@ -30,9 +30,9 @@ fun DadaTopBar(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
-            .padding(start = if (onBack != null) 4.dp else 20.dp, end = 16.dp),
+            .padding(start = if (onBack != null) 4.dp else 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (onBack != null) 4.dp else 8.dp),
     ) {
         if (onBack != null) {
             IconButton(onClick = onBack) {
@@ -43,7 +43,7 @@ fun DadaTopBar(
             text = title,
             style = DadaTheme.typography.title,
             color = DadaTheme.colors.ink,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )

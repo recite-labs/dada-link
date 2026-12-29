@@ -19,9 +19,17 @@ object DadaPalette {
     val Safe = Color(0xFF2E7D5B)
 
     // Derived tints (same hues at low opacity on white), used for soft status backgrounds.
-    val SosTint = Color(0xFFFBE9EB)
-    val SafeTint = Color(0xFFE6F2EC)
+    val SosTint = Color(0xFFFBE4E7)
+    val SafeTint = Color(0xFFE3F1EA)
     val MarigoldTint = Color(0xFFFDF2E1)
+
+    // Text and icons placed on those tints (all at least 4.5:1).
+    val SosDeep = Color(0xFFC01F35)
+    val SafeDeep = Color(0xFF23684A)
+
+    // The trusted contact's initial: a warm colour used for people only.
+    val Avatar = Color(0xFFF6D9A8)
+    val OnAvatar = Color(0xFF6B4204)
 }
 
 /**
@@ -43,9 +51,13 @@ data class DadaColors(
     val accentTint: Color,
     val sos: Color,
     val sosTint: Color,
+    val sosDeep: Color,
     val onSos: Color,
     val safe: Color,
     val safeTint: Color,
+    val safeDeep: Color,
+    val avatar: Color,
+    val onAvatar: Color,
 )
 
 val LightDadaColors = DadaColors(
@@ -62,9 +74,13 @@ val LightDadaColors = DadaColors(
     accentTint = DadaPalette.MarigoldTint,
     sos = DadaPalette.Sos,
     sosTint = DadaPalette.SosTint,
+    sosDeep = DadaPalette.SosDeep,
     onSos = DadaPalette.Ground,
     safe = DadaPalette.Safe,
     safeTint = DadaPalette.SafeTint,
+    safeDeep = DadaPalette.SafeDeep,
+    avatar = DadaPalette.Avatar,
+    onAvatar = DadaPalette.OnAvatar,
 )
 
 val LocalDadaColors = staticCompositionLocalOf { LightDadaColors }

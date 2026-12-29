@@ -37,7 +37,7 @@ fun DadaTheme(
         surfaceContainerLowest = colors.ground,
         surfaceContainerLow = colors.surface,
         surfaceContainer = colors.surface,
-        surfaceContainerHigh = colors.tint,
+        surfaceContainerHigh = colors.ground,
         outline = colors.line,
         outlineVariant = colors.line,
         error = colors.sos,

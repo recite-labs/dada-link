@@ -12,6 +12,6 @@ import org.recitelabs.dadalink.feature.assistant.AskDestination
 fun NavController.navigateToAsk(question: String? = null, voice: Boolean = false) =
     navigate(AskRoute(question, voice)) { launchSingleTop = true }
 
-fun NavGraphBuilder.askScreen(onBack: (() -> Unit)?, onSos: () -> Unit) {
-    composable<AskRoute> { AskDestination(onBack = onBack, onSos = onSos) }
+fun NavGraphBuilder.askScreen(onBack: () -> Unit, onSos: () -> Unit, onAddToLog: () -> Unit) {
+    composable<AskRoute> { AskDestination(onBack = onBack, onSos = onSos, onAddToLog = onAddToLog) }
 }

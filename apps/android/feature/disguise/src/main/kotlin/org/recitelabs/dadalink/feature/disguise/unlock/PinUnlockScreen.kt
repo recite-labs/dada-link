@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,6 +17,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,13 +47,13 @@ fun PinUnlockScreen(state: PinUnlockUiState, onDigit: (Char) -> Unit, onDelete: 
             .background(DadaTheme.colors.ground)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(horizontal = 32.dp, vertical = 24.dp),
+            .padding(horizontal = 24.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Spacer(Modifier.weight(1f))
         DadaLogoMark(size = 56.dp)
-        Text(stringResource(R.string.disguise_unlock_title), style = DadaTheme.typography.headline, color = DadaTheme.colors.ink)
+        Text(stringResource(R.string.disguise_unlock_title), style = DadaTheme.typography.title, color = DadaTheme.colors.ink)
         PinDots(
             filled = state.entered.length,
             length = 4,
@@ -60,9 +65,20 @@ fun PinUnlockScreen(state: PinUnlockUiState, onDigit: (Char) -> Unit, onDelete: 
             state.isWrong -> stringResource(R.string.disguise_unlock_wrong)
             else -> " "
         }
-        Text(message, style = DadaTheme.typography.label, color = DadaTheme.colors.sos)
+        Text(
+            message,
+            style = DadaTheme.typography.label,
+            color = DadaTheme.colors.sosDeep,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
         Spacer(Modifier.height(8.dp))
-        NumberPad(onDigit = onDigit, onDelete = onDelete, deleteContentDescription = stringResource(R.string.disguise_delete))
+        NumberPad(
+            onDigit = onDigit,
+            onDelete = onDelete,
+            deleteContentDescription = stringResource(R.string.disguise_delete),
+            enabled = state.lockoutSeconds == 0,
+        )
     }
 }
 

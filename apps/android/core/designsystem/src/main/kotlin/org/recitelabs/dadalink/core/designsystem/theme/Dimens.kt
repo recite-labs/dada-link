@@ -18,7 +18,7 @@ data class DadaSpacing(
     val xl: Dp = 24.dp,
     val xxl: Dp = 32.dp,
     /** Horizontal padding of screen content. */
-    val screen: Dp = 20.dp,
+    val screen: Dp = 16.dp,
 )
 
 val LocalDadaSpacing = staticCompositionLocalOf { DadaSpacing() }

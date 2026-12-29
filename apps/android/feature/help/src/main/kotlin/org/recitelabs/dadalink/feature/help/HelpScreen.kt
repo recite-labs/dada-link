@@ -1,35 +1,35 @@
 package org.recitelabs.dadalink.feature.help
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import org.recitelabs.dadalink.core.designsystem.component.DadaButton
-import org.recitelabs.dadalink.core.designsystem.component.DadaButtonStyle
+import org.recitelabs.dadalink.core.designsystem.component.CallButton
+import org.recitelabs.dadalink.core.designsystem.component.CircleIconButton
 import org.recitelabs.dadalink.core.designsystem.component.DadaCard
 import org.recitelabs.dadalink.core.designsystem.component.DadaChip
+import org.recitelabs.dadalink.core.designsystem.component.DadaIconRow
 import org.recitelabs.dadalink.core.designsystem.component.SectionHeader
 import org.recitelabs.dadalink.core.designsystem.icon.DadaIcons
 import org.recitelabs.dadalink.core.designsystem.theme.DadaTheme
@@ -39,10 +39,10 @@ import org.recitelabs.dadalink.core.model.HelpContactKind
 import org.recitelabs.dadalink.core.model.HelpDirectory
 import org.recitelabs.dadalink.core.ui.DadaScreen
 import org.recitelabs.dadalink.core.ui.PhonePreviews
+import org.recitelabs.dadalink.core.ui.R as CoreUiR
 import org.recitelabs.dadalink.core.ui.copyToClipboard
 import org.recitelabs.dadalink.core.ui.dial
 import org.recitelabs.dadalink.core.ui.localizedName
-import org.recitelabs.dadalink.core.ui.R as CoreUiR
 
 @Composable
 internal fun HelpDestination(onBack: (() -> Unit)?, viewModel: HelpViewModel = hiltViewModel()) {
@@ -108,24 +108,21 @@ fun HelpScreen(
 
 @Composable
 private fun DirectoryList(directory: HelpDirectory, onCall: (String) -> Unit, onCopy: (String) -> Unit) {
-    LazyColumn(
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(DadaTheme.spacing.screen),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    LazyColumn(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(top = 12.dp, bottom = 16.dp)) {
         item { EmergencyCard(directory.emergency, onCall) }
         directory.sections.forEach { section ->
             item(key = "h-" + (section.group?.name ?: section.title)) {
-                SectionHeader(section.group?.let { stringResource(it.titleRes()) } ?: section.title, Modifier.padding(top = 8.dp))
+                SectionHeader(section.group?.let { stringResource(it.titleRes()) } ?: section.title)
             }
-            items(section.contacts, key = { it.id }) { contact -> ContactRow(contact, onCall, onCopy) }
+            items(section.contacts, key = { it.id }) { contact -> ContactRow(contact, section.group, onCall, onCopy) }
         }
         item {
-            Spacer(Modifier.height(8.dp))
-            directory.lastReviewed?.let {
-                Text(stringResource(R.string.help_last_checked, it), style = DadaTheme.typography.caption, color = DadaTheme.colors.muted)
+            Column(Modifier.padding(horizontal = DadaTheme.spacing.screen, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                directory.lastReviewed?.let {
+                    Text(stringResource(R.string.help_last_checked, it), style = DadaTheme.typography.caption, color = DadaTheme.colors.muted)
+                }
+                Text(stringResource(R.string.help_unverified_note), style = DadaTheme.typography.caption, color = DadaTheme.colors.muted)
             }
-            Text(stringResource(R.string.help_unverified_note), style = DadaTheme.typography.caption, color = DadaTheme.colors.muted)
         }
     }
 }
@@ -133,26 +130,28 @@ private fun DirectoryList(directory: HelpDirectory, onCall: (String) -> Unit, on
 @Composable
 private fun EmergencyCard(contact: HelpContact, onCall: (String) -> Unit) {
     val colors = DadaTheme.colors
+    val type = DadaTheme.typography
     DadaCard(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = DadaTheme.spacing.screen),
         containerColor = colors.sosTint,
-        border = BorderStroke(1.dp, colors.sos.copy(alpha = 0.25f)),
         shape = DadaTheme.shapes.cardLarge,
         contentPadding = 20.dp,
     ) {
-        Text(stringResource(R.string.help_emergency).uppercase(), style = DadaTheme.typography.caption, color = colors.sos)
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
-                Text(contact.phone.orEmpty(), style = DadaTheme.typography.display, color = colors.sos)
-                Text(contact.name, style = DadaTheme.typography.titleSmall, color = colors.ink)
-                Text(contact.description, style = DadaTheme.typography.caption, color = colors.muted)
+                Text(stringResource(R.string.help_emergency), style = type.label, color = colors.sosDeep)
+                Text(contact.phone ?: stringResource(CoreUiR.string.core_ui_number_pending), style = type.display, color = colors.ink)
+                if (contact.description.isNotBlank()) Text(contact.description, style = type.bodySmall, color = colors.ink)
+                if (contact.phone != null && !contact.verified) Text(stringResource(CoreUiR.string.core_ui_unverified), style = type.bodySmall, color = colors.ink)
             }
             contact.phone?.let { number ->
-                DadaButton(
-                    text = stringResource(CoreUiR.string.core_ui_call),
+                CircleIconButton(
+                    icon = DadaIcons.Call,
+                    contentDescription = stringResource(R.string.help_call_number, number),
                     onClick = { onCall(number) },
-                    style = DadaButtonStyle.Danger,
-                    leadingIcon = DadaIcons.Call,
+                    containerColor = colors.sos,
+                    contentColor = colors.onSos,
+                    size = 64.dp,
                 )
             }
         }
@@ -160,37 +159,39 @@ private fun EmergencyCard(contact: HelpContact, onCall: (String) -> Unit) {
 }
 
 @Composable
-private fun ContactRow(contact: HelpContact, onCall: (String) -> Unit, onCopy: (String) -> Unit) {
+private fun ContactRow(contact: HelpContact, group: HelpContactKind?, onCall: (String) -> Unit, onCopy: (String) -> Unit) {
     val colors = DadaTheme.colors
-    DadaCard(modifier = Modifier.fillMaxWidth(), containerColor = colors.ground, border = BorderStroke(1.dp, colors.line), contentPadding = 14.dp) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(Modifier.weight(1f)) {
-                Text(contact.name, style = DadaTheme.typography.titleSmall, color = colors.ink)
-                Text(contact.description, style = DadaTheme.typography.caption, color = colors.muted)
-                val number = contact.phone
-                Text(
-                    text = number ?: stringResource(CoreUiR.string.core_ui_number_pending),
-                    style = if (number != null) DadaTheme.typography.label else DadaTheme.typography.caption,
-                    color = if (number != null) colors.primary else colors.muted,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-                if (number != null && !contact.verified) {
-                    Text(stringResource(CoreUiR.string.core_ui_unverified), style = DadaTheme.typography.caption, color = colors.muted)
+    val type = DadaTheme.typography
+    val number = contact.phone
+    DadaIconRow(
+        title = contact.name,
+        subtitle = contact.description.takeIf(String::isNotBlank),
+        icon = (group ?: contact.kind).icon(),
+        onClick = number?.let { { onCopy(it) } },
+        onClickLabel = number?.let { stringResource(R.string.help_copy_number, it) },
+        below = {
+            if (number == null) {
+                Text(stringResource(CoreUiR.string.core_ui_number_pending), style = type.bodySmall, color = colors.muted)
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(number, style = type.bodySmall, fontWeight = FontWeight.Medium, color = colors.ink)
+                    Icon(DadaIcons.Copy, contentDescription = null, tint = colors.muted, modifier = Modifier.size(14.dp))
                 }
+                if (!contact.verified) Text(stringResource(CoreUiR.string.core_ui_unverified), style = type.caption, color = colors.muted)
             }
-            contact.phone?.let { number ->
-                IconButton(onClick = { onCopy(number) }) {
-                    Icon(DadaIcons.Copy, contentDescription = stringResource(R.string.help_copy_number, number), tint = colors.muted)
-                }
-                FilledTonalIconButton(
-                    onClick = { onCall(number) },
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = colors.tint, contentColor = colors.primary),
-                ) {
-                    Icon(DadaIcons.Call, contentDescription = stringResource(R.string.help_call_number, number))
-                }
-            }
-        }
-    }
+        },
+        trailing = number?.let { { CallButton(stringResource(R.string.help_call_number, it), onClick = { onCall(it) }) } },
+    )
+}
+
+private fun HelpContactKind.icon(): ImageVector = when (this) {
+    HelpContactKind.EMERGENCY -> DadaIcons.Emergency
+    HelpContactKind.EMBASSY -> DadaIcons.Embassy
+    HelpContactKind.LABOUR -> DadaIcons.Work
+    HelpContactKind.HEALTH -> DadaIcons.HealthOutline
+    HelpContactKind.LEGAL -> DadaIcons.RightsOutline
+    HelpContactKind.RETURNEE -> DadaIcons.HomeOutline
+    HelpContactKind.SUPPORT, HelpContactKind.OTHER -> DadaIcons.CallOutline
 }
 
 @PhonePreviews

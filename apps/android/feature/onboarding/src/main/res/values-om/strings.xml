@@ -15,20 +15,21 @@
     <string name="onboarding_setup_intro">Si fi odeeffannoo kee eeguuf tarkaanfii sadii. Booda jijjiiruu dandeessa.</string>
     <string name="onboarding_nickname">Daadaan maal jettee si haa waamtu? (filannoo)</string>
     <string name="onboarding_nickname_hint">Maqaa kamiyyuu, bilbila kana irra qofa</string>
-    <string name="onboarding_pin_title">1 · PIN lakkoofsa 4 filadhu</string>
+    <string name="onboarding_pin_title">PIN lakkoofsa 4 filadhu</string>
     <string name="onboarding_pin_body">DadaLink banuuf si barbaachisa. Guyyaa dhaloota kee hin fayyadamin.</string>
     <string name="onboarding_pin_description">PIN, lakkoofsa 4</string>
     <string name="onboarding_pin_error_length">Lakkoofsa 4 galchi.</string>
     <string name="onboarding_pin_error_simple">Salphaatti tilmaamama. Lakkoofsa biraa yaali.</string>
-    <string name="onboarding_disguise_title">2 · Appiin akkamitti haa mul\'atu?</string>
+    <string name="onboarding_disguise_title">Appiin akkamitti haa mul\'atu?</string>
     <string name="onboarding_disguise_calculator">Herreegduu</string>
     <string name="onboarding_disguise_calculator_body">Herreegduu hojjetu. Banuuf PIN kee barreessiitii = tuqi.</string>
     <string name="onboarding_disguise_notes">Yaadannoo</string>
     <string name="onboarding_disguise_notes_body">Appii yaadannoo salphaa. Banuuf PIN kee barbaadi.</string>
     <string name="onboarding_disguise_none">Dhoksaa hin qabu</string>
     <string name="onboarding_disguise_none_body">DadaLink agarsiisa, PIN gaafata.</string>
-    <string name="onboarding_contact_title">3 · Nama amantu</string>
+    <string name="onboarding_contact_title">Nama amantu</string>
     <string name="onboarding_contact_body">Akeekkachiisni SOS nama kanaaf ergama. Dabartee booda dabaluu dandeessa.</string>
+    <string name="onboarding_contact_settings_body">Akeekkachiisni SOS nama kanaaf ergama.</string>
     <string name="onboarding_contact_name">Maqaa</string>
     <string name="onboarding_contact_relation">Firummaa (obboleettii, hiriyaa…)</string>
     <string name="onboarding_contact_phone">Lakkoofsa bilbilaa koodii biyyaa waliin</string>

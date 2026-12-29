@@ -1,26 +1,35 @@
 package org.recitelabs.dadalink.feature.health
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import org.recitelabs.dadalink.core.designsystem.component.DadaBadge
+import org.recitelabs.dadalink.core.designsystem.component.DadaArticleRow
+import org.recitelabs.dadalink.core.designsystem.component.DadaAvatar
 import org.recitelabs.dadalink.core.designsystem.component.DadaCard
-import org.recitelabs.dadalink.core.designsystem.component.DadaChip
-import org.recitelabs.dadalink.core.designsystem.component.DadaListRow
+import org.recitelabs.dadalink.core.designsystem.component.DadaIconRow
 import org.recitelabs.dadalink.core.designsystem.component.SectionHeader
 import org.recitelabs.dadalink.core.designsystem.icon.DadaIcons
 import org.recitelabs.dadalink.core.designsystem.theme.DadaTheme
@@ -43,7 +52,6 @@ internal fun HealthDestination(
 }
 
 /** 10 Health: private questions to Dada, reviewed topics, and a way to talk to someone. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HealthScreen(
     articles: List<Article>,
@@ -54,48 +62,64 @@ fun HealthScreen(
     modifier: Modifier = Modifier,
 ) {
     DadaScreen(title = stringResource(R.string.health_title), onBack = onBack, modifier = modifier) {
-        LazyColumn(
-            contentPadding = PaddingValues(horizontal = DadaTheme.spacing.screen, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            item { Text(stringResource(R.string.health_intro), style = DadaTheme.typography.body, color = DadaTheme.colors.muted) }
-            item { SectionHeader(stringResource(R.string.health_quick_questions)) }
+        LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
+            item { AskPrivately(onAsk) }
             item {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(R.string.health_ask_period, R.string.health_ask_pregnancy, R.string.health_ask_sleep).forEach { res ->
-                        val question = stringResource(res)
-                        DadaChip(text = question, onClick = { onAsk(question) })
-                    }
-                }
+                DadaIconRow(
+                    title = stringResource(R.string.health_talk_title),
+                    subtitle = stringResource(R.string.health_talk_body),
+                    icon = DadaIcons.CallOutline,
+                    onClick = onHelp,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
             }
             item { SectionHeader(stringResource(R.string.health_topics)) }
             items(articles, key = { it.id }) { article ->
-                DadaCard(
-                    modifier = Modifier.fillMaxWidth(),
+                DadaArticleRow(
+                    title = article.title,
+                    summary = article.summary,
                     onClick = { onOpenArticle(article.id) },
-                    containerColor = DadaTheme.colors.ground,
-                    border = BorderStroke(1.dp, DadaTheme.colors.line),
-                    shape = DadaTheme.shapes.cardLarge,
-                ) {
-                    Text(article.title, style = DadaTheme.typography.titleSmall, color = DadaTheme.colors.ink)
-                    Text(article.summary, style = DadaTheme.typography.bodySmall, color = DadaTheme.colors.muted)
-                    if (article.isDraft) {
-                        DadaBadge(
-                            stringResource(CoreUiR.string.core_ui_draft_content),
-                            containerColor = DadaTheme.colors.accentTint,
-                            contentColor = DadaTheme.colors.ink,
-                            modifier = Modifier.padding(top = 8.dp),
-                        )
-                    }
-                }
-            }
-            item {
-                DadaListRow(
-                    title = stringResource(R.string.health_talk_title),
-                    subtitle = stringResource(R.string.health_talk_body),
-                    icon = DadaIcons.Help,
-                    onClick = onHelp,
+                    note = if (article.isDraft) stringResource(CoreUiR.string.core_ui_draft_content) else null,
                 )
+            }
+        }
+    }
+}
+
+/** Dada first: three questions that are hard to ask out loud, one tap each. */
+@Composable
+private fun AskPrivately(onAsk: (String) -> Unit) {
+    val colors = DadaTheme.colors
+    val type = DadaTheme.typography
+    DadaCard(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = DadaTheme.spacing.screen),
+        containerColor = colors.tint,
+        shape = DadaTheme.shapes.cardLarge,
+        contentPadding = 20.dp,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.health_quick_questions), style = type.title, color = colors.ink)
+                Text(stringResource(R.string.health_intro), style = type.bodySmall, color = colors.muted)
+            }
+            DadaAvatar(size = 60.dp)
+        }
+        Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(R.string.health_ask_period, R.string.health_ask_pregnancy, R.string.health_ask_sleep).forEach { res ->
+                val question = stringResource(res)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(DadaTheme.shapes.card)
+                        .background(colors.ground)
+                        .clickable(role = Role.Button) { onAsk(question) }
+                        .heightIn(min = 52.dp)
+                        .padding(start = 16.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(question, style = type.body, fontWeight = FontWeight.Medium, color = colors.ink, modifier = Modifier.weight(1f))
+                    Icon(DadaIcons.Chevron, contentDescription = null, tint = colors.muted, modifier = Modifier.size(22.dp))
+                }
             }
         }
     }

@@ -1,7 +1,10 @@
 package org.recitelabs.dadalink.feature.log.add
 
+import androidx.annotation.Keep
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -10,10 +13,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.recitelabs.dadalink.core.domain.repository.PrivateLogRepository
 import org.recitelabs.dadalink.core.model.LogEntry
+import org.recitelabs.dadalink.feature.log.navigation.AddLogEntryRoute
 import java.time.Clock
 import java.time.LocalDate
 import javax.inject.Inject
 
+@Keep // serialised into a navigation route
 enum class EntryKind { WAGE, HOURS, INCIDENT }
 
 enum class EntryField { EXPECTED, RECEIVED, CURRENCY, HOURS, DESCRIPTION }
@@ -52,9 +57,11 @@ sealed interface AddLogEntryAction {
 class AddLogEntryViewModel @Inject constructor(
     private val log: PrivateLogRepository,
     clock: Clock,
+    savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
-    private val state = MutableStateFlow(AddLogEntryUiState(date = LocalDate.now(clock)))
+    private val route = runCatching { savedStateHandle.toRoute<AddLogEntryRoute>() }.getOrDefault(AddLogEntryRoute())
+    private val state = MutableStateFlow(AddLogEntryUiState(kind = route.kind, date = LocalDate.now(clock)))
     val uiState: StateFlow<AddLogEntryUiState> = state.asStateFlow()
 
     fun onAction(action: AddLogEntryAction) {

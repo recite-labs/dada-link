@@ -16,8 +16,8 @@
     <string name="log_kind_wage">ደሞዝ</string>
     <string name="log_kind_hours">የሥራ ሰዓት</string>
     <string name="log_kind_incident">የተፈጠረ ነገር</string>
-    <string name="log_wage_line">የሚጠበቅ %1$s · የተቀበልሽው %2$s</string>
     <string name="log_wage_owed">%1$s ቀሪ</string>
+    <string name="log_wage_paid">%1$s ተቀብለሻል</string>
     <string name="log_hours_line">%1$s ሰዓት ሠርቻለሁ</string>
     <string name="log_no_rest">የእረፍት ቀን የለም</string>
     <plurals name="log_photos">
